@@ -1,0 +1,12 @@
+{
+  "experiment": "myresnet_img48_adamw_lr0.0015_bs128_wd0.0002_ls0.05_w32-64-128-256_b2-2-2-2_rdo0.2_res18_1206-1538",
+  "evaluated": "2026-12-06 15:56",
+  "model": "myresnet",
+  "strict_samples": 952,
+  "strict_acc": 0.9181,
+  "strict_top5": 0.9527,
+  "strict_macro_f1": 0.8762,
+  "extended_samples": 1536,
+  "extended_acc": 0.931,
+  "extended_top5": 0.9642
+}
