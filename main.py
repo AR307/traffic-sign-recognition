@@ -6,7 +6,7 @@ Entry point of the program.
     python main.py --image sign.png             predict one image in the terminal
     python main.py --image sign.png --gradcam   also save a Grad-CAM heat-map
     python main.py --download                   download the GTSRB dataset
-    python main.py --train [--model resnet18]   train a model (settings in config.yaml;
+    python main.py --train [--model myresnet]   train a model (settings in config.yaml;
                                                 any src.train flag works, e.g. --lr 0.0001)
     python main.py --evaluate                   evaluate on the official test set
 

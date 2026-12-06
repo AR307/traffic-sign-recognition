@@ -6,9 +6,9 @@
 1. WHAT THE PROGRAM DOES
 ------------------------
 The program recognises 43 classes of German traffic signs from an image.
-Two models are provided:
+Two models, both built and trained from scratch by the team:
   * cnn       - a convolutional neural network built from scratch
-  * resnet18  - ResNet18 pre-trained on ImageNet, fine-tuned on GTSRB
+  * myresnet  - our own ResNet implementation, trained from scratch
 You can train the models, evaluate them on the official test set, and
 classify your own images through a simple GUI or the command line.
 Grad-CAM heat-maps show which part of the image the model looked at.
@@ -30,15 +30,15 @@ Grad-CAM heat-maps show which part of the image the model looked at.
             python main.py --download
   Step 3  Train a model (or put the provided weights file in weights/)
             python main.py --train                 (custom CNN, 48x48 input)
-            python main.py --train --model resnet18   (ResNet18, 96x96 input)
+            python main.py --train --model myresnet   (our ResNet, 48x48 input)
           The best model of each type is kept as weights/best_cnn.pt and
-          weights/best_resnet18.pt (only replaced when a new run is better
+          weights/best_myresnet.pt (only replaced when a new run is better
           on the same validation split).
   Step 4  Use the program
             python main.py                         (opens the GUI)
             python main.py --image my_sign.png     (prediction in terminal)
             python main.py --image my_sign.png --gradcam
-            python main.py --image my_sign.png --model resnet18
+            python main.py --image my_sign.png --model myresnet
           NOTE: the models are trained on images cropped around the sign, so
           use images that are cropped tightly around the sign.
   Step 5  Evaluate on the official test set
@@ -50,7 +50,7 @@ Grad-CAM heat-maps show which part of the image the model looked at.
   config.yaml        all hyper-parameters
   download_data.py   downloads the GTSRB dataset
   src/dataset.py     data loading, track-based split, augmentation, sampling
-  src/models/        cnn.py (custom CNN), resnet.py (ResNet18)
+  src/models/        cnn.py (custom CNN), my_resnet.py (our ResNet)
   src/train.py       training loop, loss curves, experiment log
   src/evaluate.py    test accuracy, classification report, confusion matrix
   src/gradcam.py     Grad-CAM visualisation
@@ -65,8 +65,8 @@ Grad-CAM heat-maps show which part of the image the model looked at.
   python -m src.train --lr 0.01
   python -m src.train --optimizer sgd --lr 0.01
   python -m src.train --augment false --tag noaug
-  python -m src.train --model resnet18 --freeze_backbone true
-  python -m src.train --model resnet18 --small_input true --img_size 64
+  python -m src.train --model myresnet --resnet_blocks 3,3,3
+  python -m src.train --model myresnet --resnet_blocks 3,3,3 --residual false
 Every run saves results/runs/<experiment>.json and updates the table
 results/experiments.csv (rebuild it with: python -m src.summary).
 The experiment name encodes the settings and the start time, so runs

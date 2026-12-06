@@ -10,8 +10,7 @@ Key design decisions (explain these in the report, section "Data set"):
     (e.g. "turn left" <-> "turn right").
   * Class imbalance (~210 to ~2250 images per class) is handled with
     WeightedRandomSampler (weight = 1 / class frequency).
-  * Inputs are normalised with GTSRB statistics by default; `normalize: imagenet`
-    uses the ImageNet statistics the pre-trained ResNet18 was trained with.
+  * Inputs are normalised with the per-channel mean / std of the GTSRB training images.
   * Training uses the ROI crop, so images given to the GUI / --image should be
     tightly cropped around the sign as well (see README).
 """
@@ -33,9 +32,7 @@ from src.utils import seed_worker
 # Re-compute with `python -m src.eda --stats` and update if they differ.
 GTSRB_MEAN = (0.3403, 0.3121, 0.3214)
 GTSRB_STD = (0.2724, 0.2608, 0.2669)
-IMAGENET_MEAN = (0.485, 0.456, 0.406)
-IMAGENET_STD = (0.229, 0.224, 0.225)
-NORM_STATS = {"gtsrb": (GTSRB_MEAN, GTSRB_STD), "imagenet": (IMAGENET_MEAN, IMAGENET_STD)}
+NORM_STATS = {"gtsrb": (GTSRB_MEAN, GTSRB_STD)}
 
 
 @dataclass

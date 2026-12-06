@@ -2,12 +2,12 @@
 
 **AIT202 Methods and Applications of Deep Learning — Group Project (Topic 7)**
 
-Classify the 43 classes of the German Traffic Sign Recognition Benchmark (GTSRB) with two models and explain their decisions with Grad-CAM:
+Classify the 43 classes of the German Traffic Sign Recognition Benchmark (GTSRB) with two models **built and trained from scratch by the team** and explain their decisions with Grad-CAM:
 
 | Model | Description |
 |-------|-------------|
 | `cnn` | Custom CNN built from scratch (3 conv blocks + BatchNorm + Dropout, ~0.3 M params) — baseline |
-| `resnet18` | ResNet18 pre-trained on ImageNet, fine-tuned on GTSRB (transfer learning) |
+| `myresnet` | Our own ResNet implementation (residual blocks written from the paper, CIFAR-style stem for 48×48 images), trained from scratch — main model |
 
 The program can train both models, evaluate them on the official test set, and classify your own images from a simple GUI or the command line.
 
@@ -50,14 +50,14 @@ python main.py --download                 # download GTSRB (~350 MB) into data/G
 
 ```bash
 python main.py --train                    # train the custom CNN (48x48)
-python main.py --train --model resnet18   # train ResNet18 (96x96 by default)
+python main.py --train --model myresnet   # train our ResNet (48x48)
 ```
 
 ```bash
 python main.py                                   # GUI: choose an image, see top-3 prediction
 python main.py --image my_sign.png               # prediction in the terminal
 python main.py --image my_sign.png --gradcam     # + Grad-CAM heat-map in results/
-python main.py --image my_sign.png --model resnet18
+python main.py --image my_sign.png --model myresnet
 ```
 
 > Use images **cropped tightly around the sign** — the models are trained on ROI-cropped GTSRB images, so a full street scene will be classified poorly.
@@ -81,7 +81,7 @@ traffic-sign-recognition/
 │   ├── models/
 │   │   ├── __init__.py  # build_model(cfg) factory
 │   │   ├── cnn.py       # TrafficSignCNN (from scratch)
-│   │   └── resnet.py    # ResNet18 transfer learning (optional frozen backbone)
+│   │   └── my_resnet.py # MyResNet: our own ResNet (BasicBlock + MyResNet)
 │   ├── train.py         # training loop, grad clipping/monitoring, early stopping, experiment log
 │   ├── evaluate.py      # test accuracy, per-class report, confusion matrix, error examples
 │   ├── gradcam.py       # Grad-CAM implementation (hooks on the last conv layer)
@@ -91,7 +91,7 @@ traffic-sign-recognition/
 ├── tests/test_smoke.py  # end-to-end smoke tests on a fake mini-GTSRB (pytest -q)
 ├── .github/             # CI workflow, PR template, issue templates
 ├── data/                # dataset (git-ignored)
-├── weights/             # checkpoints (git-ignored): <experiment>.pt, best_cnn.pt, best_resnet18.pt
+├── weights/             # checkpoints (git-ignored): <experiment>.pt, best_cnn.pt, best_myresnet.pt
 ├── results/runs/        # one JSON per training run (committed)
 ├── results/tests/       # one JSON per test-set evaluation (committed)
 ├── results/             # experiment logs, curves, test reports
@@ -109,21 +109,19 @@ traffic-sign-recognition/
 | **ROI crop** | The annotation CSV gives the sign's bounding box; cropping removes background clutter. | `crop_roi` in `config.yaml` |
 | **No horizontal flip** | Flipping changes meaning ("turn left" ↔ "turn right", "keep left" ↔ "keep right"). Augmentation = small rotation, translation/scale, colour jitter. | `build_transforms` |
 | **Class imbalance** (~210 → ~2250 images per class) | `WeightedRandomSampler` with weight = 1 / class frequency; label smoothing available as an experiment. | `make_balanced_sampler` |
-| **Normalisation** | GTSRB mean/std by default (verify with `python -m src.eda --stats`); `--normalize imagenet` uses the statistics the pre-trained ResNet expects — compared as an experiment. | `normalize` |
-| **Input size** | CNN: 48×48 (signs are small, 15–250 px). ResNet18 down-samples 32×, so it uses 96×96 by default (`resnet_img_size`); `small_input` replaces the 7×7/stride-2 stem + max-pool with a 3×3/stride-1 conv (8× down-sampling) for small images. | `img_size`, `resnet_img_size`, `small_input` |
+| **Normalisation** | Per-channel mean/std of the GTSRB training images (verify with `python -m src.eda --stats`). | `normalize` |
+| **Input size & ResNet stem** | 48×48 for both models (signs are small, 15–250 px). The original ImageNet ResNet stem (7×7 stride-2 conv + max-pool) would shrink the last feature map to 2×2, so MyResNet uses a CIFAR-style 3×3 stride-1 stem (He et al., Sec. 4.2): 48 → 24 → 12. | `img_size`, `src/models/my_resnet.py` |
 | **Training stability & reproducibility** | Mixed-precision (AMP) training on GPU with gradient scaling; gradient-norm clipping on the unscaled gradients (and logging), `ReduceLROnPlateau`, early stopping on val accuracy; fixed seed for Python/NumPy/torch, DataLoader generator & workers, cuDNN deterministic mode; python/torch/device logged per run. | `src/train.py`, `src/utils.py` |
-| **Experiment bookkeeping** | The experiment name encodes every varied setting (img size, optimizer, lr, bs, weight decay, momentum, aug, sampling, smoothing, dropout, normalisation, ResNet mode) plus the start time, so runs never overwrite each other — not even across team members' machines. Each run writes its own `results/runs/<name>.json`; the CSV tables are generated from these files, so parallel PRs never conflict. | `experiment_name`, `src/summary.py` |
+| **Experiment bookkeeping** | The experiment name encodes every varied setting (img size, optimizer, lr, bs, weight decay, momentum, aug, sampling, smoothing, dropout, ResNet widths / blocks / residual) plus the start time, so runs never overwrite each other — not even across team members' machines. Each run writes its own `results/runs/<name>.json`; the CSV tables are generated from these files, so parallel PRs never conflict. | `experiment_name`, `src/summary.py` |
 | **Fair model selection** | `best_<model>.pt` is only replaced by a run with higher val accuracy **on the same validation split** (same `val_ratio`, `seed`, `crop_roi`). It is a local convenience; the team chooses the final model by experiment name. | `update_best` |
-| **Transfer-learning modes** | Full fine-tuning vs. frozen backbone (feature extraction) — compared as an experiment. When frozen, the backbone's BatchNorm layers are kept in eval mode too, so their ImageNet running statistics are not updated by GTSRB batches. | `freeze_backbone`, `set_train_mode` |
-| **Explainability** | Grad-CAM implemented from scratch to check that predictions rely on the sign, not the background. Target layer is chosen for useful resolution: CNN last ReLU (12×12 at 48 px); ResNet18 `layer3` (6×6 at 96 px) or `layer4` with `small_input` (12×12) — standard `layer4` would only be 3×3. | `src/gradcam.py`, `get_gradcam_layer` |
+| **Own ResNet, configurable** | Depth (`resnet_blocks`), width (`resnet_widths`) and skip connections (`residual`) are config values, so the architecture itself is tuned and the effect of residual connections is measured (same network with / without skips). Correctness check: in the ResNet18 configuration the parameter count equals torchvision's (11,689,512). | `resnet_*`, `residual`, `tests/test_smoke.py` |
+| **Explainability** | Grad-CAM implemented from scratch to check that predictions rely on the sign, not the background. Target layer = last feature map before global pooling (12×12 at 48 px for both models). | `src/gradcam.py`, `get_gradcam_layer` |
 
 ---
 
 ## Running experiments
 
 Every value in `config.yaml` can be overridden from the command line. Every run writes `results/runs/<experiment>.json` and regenerates `results/experiments.csv` (the results table for the report). After pulling teammates' results, run `python -m src.summary` to rebuild the tables. Use `--tag` to give runs readable names.
-
-> ResNet18 input size: `--model resnet18` uses `resnet_img_size` (96) unless you pass `--img_size`; the `img_size` key is for the CNN.
 
 ```bash
 python -m src.eda                                             # dataset statistics + figures
@@ -147,20 +145,22 @@ python -m src.train --dropout 0.5
 ```
 
 ```bash
-# --- ResNet18 transfer learning ---
-python -m src.train --model resnet18 --lr 0.0001                          # fine-tune, 96x96
-python -m src.train --model resnet18 --lr 0.001 --freeze_backbone true    # feature extraction
-python -m src.train --model resnet18 --lr 0.0001 --img_size 64            # input size
-python -m src.train --model resnet18 --lr 0.0001 --small_input true --img_size 64
-python -m src.train --model resnet18 --lr 0.0001 --normalize imagenet
+# --- MyResNet: architecture & ablations ---
+python -m src.train --model myresnet                                     # 3 stages x 2 blocks (14 layers)
+python -m src.train --model myresnet --resnet_blocks 3,3,3               # 20 layers
+python -m src.train --model myresnet --resnet_blocks 5,5,5               # 32 layers
+python -m src.train --model myresnet --resnet_blocks 3,3,3 --residual false   # same, NO skip connections
+python -m src.train --model myresnet --resnet_blocks 5,5,5 --residual false
+python -m src.train --model myresnet --resnet_widths 16,32,64            # narrower
+python -m src.train --model myresnet --lr 0.0005                         # + usual hyper-parameters
 ```
 
 ```bash
 # --- final evaluation & explainability (after tuning only!) ---
 python -m src.evaluate --weights weights/best_cnn.pt
-python -m src.evaluate --weights weights/best_resnet18.pt
+python -m src.evaluate --weights weights/best_myresnet.pt
 python -m src.gradcam --weights weights/best_cnn.pt --image path/to/sign.ppm
-python -m src.gradcam --weights weights/best_resnet18.pt --image path/to/sign.ppm --layer layer3
+python -m src.gradcam --weights weights/best_myresnet.pt --image path/to/sign.ppm
 ```
 
 ## Outputs
@@ -186,8 +186,8 @@ python -m src.gradcam --weights weights/best_resnet18.pt --image path/to/sign.pp
 | A — Lead | @tao3693 | repo maintenance, code review & merging, progress reports, report integration |
 | B — Data | TBD | dataset, EDA, data pipeline |
 | C — CNN | TBD | custom CNN, baseline, hyper-parameter experiments |
-| D — ResNet | TBD | literature review, ResNet18 transfer learning |
-| E — Evaluation | TBD | metrics, confusion matrix, error analysis, Grad-CAM |
+| D — ResNet | TBD | own ResNet implementation (`my_resnet.py`), depth & residual ablations |
+| E — Evaluation | TBD | literature review, metrics, confusion matrix, error analysis, Grad-CAM |
 
 **Rules**
 
@@ -204,7 +204,7 @@ python -m src.gradcam --weights weights/best_resnet18.pt --image path/to/sign.pp
 7. **Do not commit** the dataset, `*.pt` weights or zip files (already in `.gitignore`). Share weights via the group drive; commit only small result files (`results/runs/*.json`, `results/tests/*.json`, `*_config.yaml`, `*_history.csv`, `.png`, `.txt`). `experiments.csv` / `test_results.csv` are generated — don't commit them.
 8. Change hyper-parameters through CLI flags or `config.yaml` in your PR — never hard-code them.
 9. Mention every experiment you want in the report by its **experiment name** in your PR (its `results/runs/<name>.json` is the record).
-10. **Final models are chosen by the team, by experiment name** — compare runs in `experiments.csv` that share the same validation split (`val_ratio`, `seed`, `crop_roi`). The lead uploads the chosen checkpoints to the shared drive as `best_cnn.pt` / `best_resnet18.pt`; everyone evaluates and demos with those files. Your local `weights/best_*.pt` is only your own best run.
+10. **Final models are chosen by the team, by experiment name** — compare runs in `experiments.csv` that share the same validation split (`val_ratio`, `seed`, `crop_roi`). The lead uploads the chosen checkpoints to the shared drive as `best_cnn.pt` / `best_myresnet.pt`; everyone evaluates and demos with those files. Your local `weights/best_*.pt` is only your own best run.
 
 ---
 
@@ -212,11 +212,11 @@ python -m src.gradcam --weights weights/best_resnet18.pt --image path/to/sign.pp
 
 | Date | Milestone |
 |------|-----------|
-| Tue 24 Nov | Progress check with lecturer: data + EDA, CNN baseline, ResNet plan, evaluation plan |
-| 1 Dec | All experiments running; ResNet18 fine-tuning results |
-| 6 Dec | Final evaluation on test set, Grad-CAM figures, report draft |
-| 11 Dec | Report & code freeze, internal review |
-| **13 Dec** | **Submission** |
+| 7 Dec | `my_resnet.py` merged (tests + parameter-count check green) |
+| 9 Dec | All experiments done, final test-set evaluation, Grad-CAM — **code freeze** |
+| 11 Dec | All report sections drafted |
+| 12 Dec | Report integrated & checked, `main.py` tested on a clean machine, **submit** |
+| 13 Dec | Deadline (buffer only) |
 
 ---
 
@@ -228,7 +228,6 @@ python -m src.gradcam --weights weights/best_resnet18.pt --image path/to/sign.pp
 4. K. He, X. Zhang, S. Ren, J. Sun. *Deep residual learning for image recognition.* CVPR 2016. ([arXiv:1512.03385](https://arxiv.org/abs/1512.03385))
 5. S. Ioffe, C. Szegedy. *Batch normalization: Accelerating deep network training by reducing internal covariate shift.* ICML 2015.
 6. N. Srivastava et al. *Dropout: A simple way to prevent neural networks from overfitting.* JMLR 15, 2014.
-7. J. Yosinski, J. Clune, Y. Bengio, H. Lipson. *How transferable are features in deep neural networks?* NeurIPS 2014.
-8. R. R. Selvaraju et al. *Grad-CAM: Visual explanations from deep networks via gradient-based localization.* ICCV 2017. ([arXiv:1610.02391](https://arxiv.org/abs/1610.02391))
-9. D. P. Kingma, J. Ba. *Adam: A method for stochastic optimization.* ICLR 2015.
-10. A. Paszke et al. *PyTorch: An imperative style, high-performance deep learning library.* NeurIPS 2019.
+7. R. R. Selvaraju et al. *Grad-CAM: Visual explanations from deep networks via gradient-based localization.* ICCV 2017. ([arXiv:1610.02391](https://arxiv.org/abs/1610.02391))
+8. D. P. Kingma, J. Ba. *Adam: A method for stochastic optimization.* ICLR 2015.
+9. A. Paszke et al. *PyTorch: An imperative style, high-performance deep learning library.* NeurIPS 2019.
