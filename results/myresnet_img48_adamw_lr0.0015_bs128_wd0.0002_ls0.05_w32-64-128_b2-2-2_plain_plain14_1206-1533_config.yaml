@@ -1,0 +1,37 @@
+seed: 42
+deterministic: false
+data_dir: data/GTSRB
+img_size: 48
+val_ratio: 0.2
+crop_roi: true
+augment: true
+balanced_sampling: true
+normalize: gtsrb
+num_workers: 2
+model: myresnet
+dropout: 0.3
+resnet_widths:
+- 32
+- 64
+- 128
+resnet_blocks:
+- 2
+- 2
+- 2
+residual: false
+se: false
+resnet_dropout: 0.0
+epochs: 15
+batch_size: 128
+optimizer: adamw
+lr: 0.0015
+weight_decay: 0.0002
+momentum: 0.9
+label_smoothing: 0.05
+grad_clip: 5.0
+early_stop_patience: 5
+amp: true
+results_dir: results
+weights_dir: weights
+tag: plain14
+experiment: myresnet_img48_adamw_lr0.0015_bs128_wd0.0002_ls0.05_w32-64-128_b2-2-2_plain_plain14_1206-1533

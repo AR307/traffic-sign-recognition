@@ -1,0 +1,27 @@
+Zero-Shot Cross-Country Evaluation (GTSRB -> BelgiumTSC): myresnet_img48_adamw_lr0.0015_bs128_wd0.0002_ls0.05_w32-64-128_b2-2-2_res14_1206-1526
+Strict 1-to-1 (20 classes, 952 images): Top-1=0.9454, Top-5=0.9727, Macro-F1=0.9105
+Extended Shared (22 classes, 1536 images): Top-1=0.9486, Top-5=0.9772
+
+Per-folder accuracy:
+  BTSC [00] Bumpy road                             (n=  6): 1.0000
+  BTSC [02] Slippery road                          (n=  7): 0.5714
+  BTSC [03] Dangerous curve left                   (n=  6): 1.0000
+  BTSC [04] Dangerous curve right                  (n= 12): 1.0000
+  BTSC [05] Double curve                           (n=  3): 1.0000
+  BTSC [07] Children crossing                      (n= 90): 0.9444
+  BTSC [08] Bicycles crossing                      (n= 12): 0.2500
+  BTSC [10] Road work                              (n= 28): 0.9286
+  BTSC [13] General caution                        (n= 39): 0.9231
+  BTSC [16] Road narrows on the right              (n= 12): 1.0000
+  BTSC [17] Right-of-way at next intersection      (n=183): 0.9399
+  BTSC [19] Yield                                  (n=163): 0.9816
+  BTSC [21] Stop                                   (n= 45): 0.9778
+  BTSC [22] No entry                               (n= 61): 1.0000
+  BTSC [25] Vehicles over 3.5t prohibited          (n=  3): 1.0000
+  BTSC [28] No vehicles                            (n= 51): 0.9804
+  BTSC [31] No passing                             (n= 86): 0.9419
+  BTSC [32] Speed limit circle (C43: 30/50/70/90)  (n=422): 0.9668
+  BTSC [34] Ahead only                             (n=  9): 1.0000
+  BTSC [35] Mandatory arrow (D1: Keep/Turn L/R)    (n=162): 0.9198
+  BTSC [37] Roundabout mandatory                   (n= 31): 0.9355
+  BTSC [61] Priority road                          (n=105): 0.9333
