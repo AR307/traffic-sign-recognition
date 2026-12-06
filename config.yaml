@@ -17,18 +17,20 @@ normalize: gtsrb              # mean/std used to normalise inputs (GTSRB statist
 num_workers: 2
 
 # ---- model ----
-model: cnn                    # cnn | myresnet
-dropout: 0.3                  # cnn only
+model: cnn                    # cnn | multiscale_cnn | myresnet
+dropout: 0.3                  # cnn / multiscale_cnn
 
 # ---- myresnet (our own ResNet implementation, src/models/my_resnet.py) ----
 resnet_widths: [32, 64, 128]  # channels of each stage
 resnet_blocks: [2, 2, 2]      # residual blocks per stage (depth = 2*sum + 2 layers)
 residual: true                # false = same network WITHOUT skip connections (ablation)
+se: false                     # true = Squeeze-and-Excitation channel attention blocks
+resnet_dropout: 0.0           # optional dropout before MyResNet linear head
 
 # ---- optimisation ----
 epochs: 15
 batch_size: 64
-optimizer: adam               # adam | sgd
+optimizer: adam               # adam | adamw | sgd
 lr: 0.001
 weight_decay: 0.0001          # L2 regularisation
 momentum: 0.9                 # sgd only

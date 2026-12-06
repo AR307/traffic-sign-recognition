@@ -7,8 +7,9 @@
 ------------------------
 The program recognises 43 classes of German traffic signs from an image.
 Two models, both built and trained from scratch by the team:
-  * cnn       - a convolutional neural network built from scratch
-  * myresnet  - our own ResNet implementation, trained from scratch
+  * cnn            - a convolutional neural network built from scratch
+  * multiscale_cnn - multi-scale CNN fusing mid- and high-level features
+  * myresnet       - our own ResNet implementation (with optional SE attention)
 You can train the models, evaluate them on the official test set, and
 classify your own images through a simple GUI or the command line.
 Grad-CAM heat-maps show which part of the image the model looked at.
@@ -41,8 +42,9 @@ Grad-CAM heat-maps show which part of the image the model looked at.
             python main.py --image my_sign.png --model myresnet
           NOTE: the models are trained on images cropped around the sign, so
           use images that are cropped tightly around the sign.
-  Step 5  Evaluate on the official test set
+  Step 5  Evaluate on the official test set (and optional Belgian zero-shot set)
             python main.py --evaluate --weights weights/best_cnn.pt
+            python main.py --evaluate-belgium --weights weights/best_myresnet.pt
 
 4. PROJECT STRUCTURE
 --------------------
@@ -50,9 +52,10 @@ Grad-CAM heat-maps show which part of the image the model looked at.
   config.yaml        all hyper-parameters
   download_data.py   downloads the GTSRB dataset
   src/dataset.py     data loading, track-based split, augmentation, sampling
-  src/models/        cnn.py (custom CNN), my_resnet.py (our ResNet)
+  src/models/        cnn.py, multiscale_cnn.py, my_resnet.py
   src/train.py       training loop, loss curves, experiment log
   src/evaluate.py    test accuracy, classification report, confusion matrix
+  src/belgium_eval.py zero-shot cross-country evaluation on BelgiumTSC_Testing
   src/gradcam.py     Grad-CAM visualisation
   src/eda.py         dataset statistics and figures for the report
   src/summary.py     builds the result tables from results/runs/*.json

@@ -51,7 +51,8 @@ def load_config(path: str = "config.yaml", overrides: Optional[dict] = None) -> 
 def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     """CLI flags that override config.yaml (used by main.py and src/train.py)."""
     parser.add_argument("--config", default="config.yaml")
-    parser.add_argument("--model", choices=["cnn", "myresnet"])
+    parser.add_argument("--data_dir", help="path to GTSRB root folder")
+    parser.add_argument("--model", choices=["cnn", "multiscale_cnn", "myresnet"])
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--batch_size", type=int)
     parser.add_argument("--lr", type=float)
@@ -59,13 +60,16 @@ def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--momentum", type=float, help="sgd only")
     parser.add_argument("--grad_clip", type=float)
     parser.add_argument("--early_stop_patience", type=int)
-    parser.add_argument("--optimizer", choices=["adam", "sgd"])
+    parser.add_argument("--optimizer", choices=["adam", "adamw", "sgd"])
     parser.add_argument("--img_size", type=int)
     parser.add_argument("--label_smoothing", type=float)
     parser.add_argument("--dropout", type=float)
     parser.add_argument("--resnet_widths", type=int_list, help="myresnet only, e.g. 32,64,128")
     parser.add_argument("--resnet_blocks", type=int_list, help="myresnet only, e.g. 2,2,2")
     parser.add_argument("--residual", type=str2bool, help="myresnet only: skip connections on/off")
+    parser.add_argument("--se", type=str2bool, help="myresnet only: Squeeze-and-Excitation on/off")
+    parser.add_argument("--resnet_dropout", type=float, help="myresnet only: head dropout")
+    parser.add_argument("--crop_roi", type=str2bool)
     parser.add_argument("--augment", type=str2bool)
     parser.add_argument("--balanced_sampling", type=str2bool)
     parser.add_argument("--seed", type=int)
@@ -135,7 +139,9 @@ def experiment_name(cfg: dict) -> str:
         name += f"_mom{cfg['momentum']}"
     if cfg.get("label_smoothing", 0):
         name += f"_ls{cfg['label_smoothing']}"
-    if cfg["model"] == "cnn" and cfg.get("dropout", 0.3) != 0.3:
+    if not cfg.get("crop_roi", True):
+        name += "_nocrop"
+    if cfg["model"] in ("cnn", "multiscale_cnn") and cfg.get("dropout", 0.3) != 0.3:
         name += f"_do{cfg['dropout']}"
     if cfg.get("seed", 42) != 42:
         name += f"_seed{cfg['seed']}"
@@ -144,6 +150,10 @@ def experiment_name(cfg: dict) -> str:
         name += "_b" + "-".join(map(str, cfg["resnet_blocks"]))
         if not cfg.get("residual", True):
             name += "_plain"
+        if cfg.get("se", False):
+            name += "_se"
+        if cfg.get("resnet_dropout", 0.0):
+            name += f"_rdo{cfg['resnet_dropout']}"
     if cfg.get("tag"):
         name += f"_{cfg['tag']}"
     return name
