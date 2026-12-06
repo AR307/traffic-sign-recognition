@@ -1,29 +1,29 @@
 # ===== Global configuration =====
 # Every experiment reads its hyper-parameters from here.
 # Override any value from the command line, e.g.:
-#   python -m src.train --model resnet18 --lr 0.0001 --epochs 10
+#   python -m src.train --model myresnet --lr 0.0005 --epochs 20
 
 seed: 42
 deterministic: true           # cuDNN deterministic mode (reproducible, slightly slower)
 
 # ---- data ----
 data_dir: data/GTSRB          # created by download_data.py
-img_size: 48                  # input size for the CNN
-resnet_img_size: 96           # input size used for resnet18 unless --img_size is given
+img_size: 48                  # input size (both models are built for small images)
 val_ratio: 0.2                # validation split, done BY TRACK (no leakage)
 crop_roi: true                # crop the sign using the ROI in the CSV
 augment: true                 # rotation / affine / colour jitter (no flip!)
 balanced_sampling: true       # WeightedRandomSampler for class imbalance
-normalize: gtsrb              # gtsrb | imagenet  (mean/std used to normalise inputs)
+normalize: gtsrb              # mean/std used to normalise inputs (GTSRB statistics)
 num_workers: 2
 
 # ---- model ----
-model: cnn                    # cnn | resnet18
-pretrained: true              # resnet18 only: ImageNet weights
-freeze_backbone: false        # resnet18 only: train classifier head only
-small_input: false            # resnet18 only: 3x3 stride-1 conv1 + no max-pool (for small images)
-gradcam_layer: auto           # auto | layer3 | layer4  (resnet18 only, see src/models/__init__.py)
-dropout: 0.3
+model: cnn                    # cnn | myresnet
+dropout: 0.3                  # cnn only
+
+# ---- myresnet (our own ResNet implementation, src/models/my_resnet.py) ----
+resnet_widths: [32, 64, 128]  # channels of each stage
+resnet_blocks: [2, 2, 2]      # residual blocks per stage (depth = 2*sum + 2 layers)
+residual: true                # false = same network WITHOUT skip connections (ablation)
 
 # ---- optimisation ----
 epochs: 15

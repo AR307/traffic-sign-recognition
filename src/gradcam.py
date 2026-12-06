@@ -6,15 +6,12 @@ Reference: R. R. Selvaraju et al., "Grad-CAM: Visual Explanations from Deep Netw
 via Gradient-based Localization", ICCV 2017. https://arxiv.org/abs/1610.02391
 (Implementation written for this project.)
 
-Target layer (see src/models/__init__.py::get_gradcam_layer):
-    cnn       last ReLU of the last conv block         -> 12x12 for 48x48 input
-    resnet18  layer3 (default) or layer4 (small_input)  -> 6x6 / 12x12 for 96x96 input
-The heat-map resolution is input_size / down-sampling factor, which is why we do not use
-layer4 of a standard ResNet18 (only 3x3 at 96x96).
+Target layer (see src/models/__init__.py::get_gradcam_layer): the last feature map before
+global average pooling, 12x12 for a 48x48 input in both the CNN and MyResNet.
 
 Usage:
     python -m src.gradcam --weights weights/best_cnn.pt --image path/to/sign.png
-    python -m src.gradcam --weights weights/best_resnet18.pt --image sign.png --layer layer4
+    python -m src.gradcam --weights weights/best_myresnet.pt --image sign.png
 """
 import argparse
 
@@ -64,7 +61,6 @@ class GradCAM:
 
     def __call__(self, x, class_idx=None):
         self.model.eval()
-        x = x.requires_grad_(True)       # needed when the backbone is frozen
         logits = self.model(x)
         if class_idx is None:
             class_idx = logits.argmax(1).item()
@@ -81,12 +77,12 @@ class GradCAM:
         return cam[0, 0].detach().cpu().numpy(), class_idx, prob, cam_size
 
 
-def run_gradcam(model, cfg, image_path, out_path="results/gradcam.png", layer=None):
+def run_gradcam(model, cfg, image_path, out_path="results/gradcam.png"):
     device = next(model.parameters()).device
     img = Image.open(image_path).convert("RGB")
     tf = build_transforms(cfg["img_size"], train=False, normalize=cfg.get("normalize", "gtsrb"))
     x = tf(img).unsqueeze(0).to(device)
-    with GradCAM(model, get_gradcam_layer(model, cfg, layer)) as gc:
+    with GradCAM(model, get_gradcam_layer(model, cfg)) as gc:
         cam, cls, prob, cam_size = gc(x)
 
     shown = img.resize((cfg["img_size"], cfg["img_size"]))
@@ -111,11 +107,9 @@ def main():
     parser.add_argument("--weights", default="weights/best_cnn.pt")
     parser.add_argument("--image", required=True)
     parser.add_argument("--out", default="results/gradcam.png")
-    parser.add_argument("--layer", choices=["auto", "layer3", "layer4"],
-                        help="resnet18 only: target layer (default from config)")
     args = parser.parse_args()
     model, cfg = load_checkpoint(args.weights, get_device())
-    print("Saved", run_gradcam(model, cfg, args.image, args.out, args.layer))
+    print("Saved", run_gradcam(model, cfg, args.image, args.out))
 
 
 if __name__ == "__main__":

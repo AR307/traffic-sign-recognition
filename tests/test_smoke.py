@@ -17,7 +17,7 @@ sys.path.insert(0, ROOT)
 
 from src.dataset import Sample, split_by_track                       # noqa: E402
 from src.gradcam import GradCAM                                      # noqa: E402
-from src.models import build_model, get_gradcam_layer, set_train_mode  # noqa: E402
+from src.models import build_model, get_gradcam_layer               # noqa: E402
 from src.utils import NUM_CLASSES, experiment_name, load_config      # noqa: E402
 
 FIELDS = ["Filename", "Width", "Height", "Roi.X1", "Roi.Y1", "Roi.X2", "Roi.Y2", "ClassId"]
@@ -25,57 +25,60 @@ FIELDS = ["Filename", "Width", "Height", "Roi.X1", "Roi.Y1", "Roi.X2", "Roi.Y2",
 
 def _cfg(**kw):
     cfg = load_config(os.path.join(ROOT, "config.yaml"))
-    cfg.update(pretrained=False, **kw)       # no ImageNet download in tests
+    cfg.update(**kw)
     return cfg
 
 
 # ------------------------------------------------------------------ models
-@pytest.mark.parametrize("model,size,small,cam", [
-    ("cnn", 48, False, 12),
-    ("resnet18", 96, False, 6),     # layer3, down-sampling 16
-    ("resnet18", 96, True, 12),     # small_input -> layer4, down-sampling 8
-])
-def test_forward_and_gradcam_resolution(model, size, small, cam):
-    cfg = _cfg(model=model, img_size=size, small_input=small)
-    net = build_model(cfg)
+def _myresnet_or_skip(**kw):
+    """Build MyResNet; skip the test while src/models/my_resnet.py is still a skeleton."""
+    try:
+        return build_model(_cfg(model="myresnet", **kw))
+    except NotImplementedError:
+        pytest.skip("MyResNet not implemented yet (src/models/my_resnet.py)")
+
+
+def _check_forward_and_gradcam(net, cfg, size=48, cam=12):
     x = torch.randn(2, 3, size, size)
     assert net(x).shape == (2, NUM_CLASSES)
-    with GradCAM(net, get_gradcam_layer(net, cfg)) as gc:
+    layer = get_gradcam_layer(net, cfg)
+    with GradCAM(net, layer) as gc:
         heat, cls, prob, cam_size = gc(x[:1])
     assert cam_size == (cam, cam)
     assert heat.shape == (size, size) and 0 <= prob <= 1 and 0 <= cls < NUM_CLASSES
-    assert not any(k.startswith("gradcam_layer") for k in net.state_dict())
+    assert not layer._forward_hooks and not layer._backward_hooks      # hooks removed
 
 
-def test_gradcam_frozen_backbone_and_hooks_removed():
-    cfg = _cfg(model="resnet18", img_size=64, freeze_backbone=True)
-    net = build_model(cfg)
-    layer = get_gradcam_layer(net, cfg)
-    with GradCAM(net, layer) as gc:
-        gc(torch.randn(1, 3, 64, 64))
-    assert not layer._forward_hooks and not layer._backward_hooks
+def test_cnn_forward_and_gradcam():
+    cfg = _cfg(model="cnn")
+    _check_forward_and_gradcam(build_model(cfg), cfg)
 
 
-@pytest.mark.parametrize("small", [False, True])
-def test_frozen_backbone_batchnorm_statistics_do_not_change(small):
-    cfg = _cfg(model="resnet18", img_size=64, freeze_backbone=True, small_input=small)
-    net = build_model(cfg)
-    frozen_bn = net.layer1[0].bn1
-    before = frozen_bn.running_mean.clone()
-    set_train_mode(net)
-    net(torch.randn(4, 3, 64, 64) * 3 + 1)
-    assert torch.equal(before, frozen_bn.running_mean)          # frozen BN untouched
-    assert net.fc.training and not frozen_bn.training
-    assert net.bn1.training == small                             # new stem BN is trainable
-    assert all(p.requires_grad for p in net.bn1.parameters()) == small
+@pytest.mark.parametrize("residual", [True, False])
+def test_myresnet_forward_and_gradcam(residual):
+    net = _myresnet_or_skip(residual=residual)
+    _check_forward_and_gradcam(net, _cfg(model="myresnet", residual=residual))
 
 
-# ------------------------------------------------------------------ config / naming
-def test_resnet_uses_resnet_img_size_unless_overridden():
-    path = os.path.join(ROOT, "config.yaml")
-    assert load_config(path, {"model": "resnet18"})["img_size"] == 96
-    assert load_config(path, {"model": "resnet18", "img_size": 64})["img_size"] == 64
-    assert load_config(path, {"model": "cnn"})["img_size"] == 48
+def test_myresnet_deeper_has_more_parameters():
+    """resnet_blocks really changes the depth of the network."""
+    deep = _myresnet_or_skip(resnet_blocks=[3, 3, 3])
+    shallow = _myresnet_or_skip(resnet_blocks=[2, 2, 2])
+    count = lambda m: sum(p.numel() for p in m.parameters())
+    assert count(deep) > count(shallow)
+
+
+def test_myresnet_matches_torchvision_resnet18_parameter_count():
+    """Correctness check for the report: ResNet18 configuration -> 11,689,512 parameters."""
+    from src.models import my_resnet
+    try:
+        net = my_resnet.MyResNet(1000, widths=(64, 128, 256, 512), blocks=(2, 2, 2, 2),
+                                 imagenet_stem=True)
+    except NotImplementedError:
+        pytest.skip("MyResNet not implemented yet")
+    except TypeError:
+        pytest.skip("MyResNet has no imagenet_stem option")
+    assert sum(p.numel() for p in net.parameters()) == 11_689_512
 
 
 def test_summary_tables_union_columns(tmp_path):
@@ -93,9 +96,12 @@ def test_experiment_names_differ_for_ablations():
     base = _cfg()
     names = {experiment_name(dict(base, **kw)) for kw in [
         {}, {"augment": False}, {"balanced_sampling": False}, {"label_smoothing": 0.1},
-        {"img_size": 32}, {"dropout": 0.5}, {"normalize": "imagenet"},
-        {"weight_decay": 1e-3}, {"optimizer": "sgd", "momentum": 0.8}, {"optimizer": "sgd"}]}
-    assert len(names) == 10
+        {"img_size": 32}, {"dropout": 0.5},
+        {"weight_decay": 1e-3}, {"optimizer": "sgd", "momentum": 0.8}, {"optimizer": "sgd"},
+        {"model": "myresnet"}, {"model": "myresnet", "residual": False},
+        {"model": "myresnet", "resnet_blocks": [3, 3, 3]},
+        {"model": "myresnet", "resnet_widths": [16, 32, 64]}]}
+    assert len(names) == 13
 
 
 def test_split_by_track_has_no_leakage():

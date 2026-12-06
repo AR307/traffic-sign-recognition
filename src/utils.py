@@ -27,6 +27,11 @@ CLASS_NAMES = [
 NUM_CLASSES = len(CLASS_NAMES)  # 43
 
 
+def int_list(s: str) -> list:
+    """'32,64,128' -> [32, 64, 128] (for --resnet_widths / --resnet_blocks)."""
+    return [int(v) for v in s.split(",")]
+
+
 def str2bool(s: str) -> bool:
     if s.lower() in ("true", "1", "yes"):
         return True
@@ -36,32 +41,17 @@ def str2bool(s: str) -> bool:
 
 
 def load_config(path: str = "config.yaml", overrides: Optional[dict] = None) -> dict:
-    """Load YAML config and apply non-None command-line overrides.
-
-    ResNet18 needs larger inputs than the CNN (it down-samples 32x), so when the model is
-    resnet18 and --img_size was NOT given explicitly, `resnet_img_size` is used instead.
-    """
+    """Load YAML config and apply non-None command-line overrides."""
     with open(path, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
-    overrides = {k: v for k, v in (overrides or {}).items() if v is not None}
-    model_in_file = cfg["model"]
-    cfg.update(overrides)
-    if cfg["model"] == "resnet18" and "img_size" not in overrides:
-        resnet_size = cfg.get("resnet_img_size", 96)
-        # only worth a note when the config file itself selects resnet18 (then img_size
-        # may have been meant for it); with --model resnet18 img_size is clearly the CNN's
-        if model_in_file == "resnet18" and cfg["img_size"] != resnet_size:
-            print(f"Note: resnet18 uses resnet_img_size={resnet_size} "
-                  f"(img_size={cfg['img_size']} in the config is for the CNN). "
-                  f"Pass --img_size or change resnet_img_size to use another size.")
-        cfg["img_size"] = resnet_size
+    cfg.update({k: v for k, v in (overrides or {}).items() if v is not None})
     return cfg
 
 
 def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     """CLI flags that override config.yaml (used by main.py and src/train.py)."""
     parser.add_argument("--config", default="config.yaml")
-    parser.add_argument("--model", choices=["cnn", "resnet18"])
+    parser.add_argument("--model", choices=["cnn", "myresnet"])
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--batch_size", type=int)
     parser.add_argument("--lr", type=float)
@@ -73,10 +63,9 @@ def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--img_size", type=int)
     parser.add_argument("--label_smoothing", type=float)
     parser.add_argument("--dropout", type=float)
-    parser.add_argument("--normalize", choices=["gtsrb", "imagenet"])
-    parser.add_argument("--freeze_backbone", type=str2bool)
-    parser.add_argument("--small_input", type=str2bool)
-    parser.add_argument("--pretrained", type=str2bool)
+    parser.add_argument("--resnet_widths", type=int_list, help="myresnet only, e.g. 32,64,128")
+    parser.add_argument("--resnet_blocks", type=int_list, help="myresnet only, e.g. 2,2,2")
+    parser.add_argument("--residual", type=str2bool, help="myresnet only: skip connections on/off")
     parser.add_argument("--augment", type=str2bool)
     parser.add_argument("--balanced_sampling", type=str2bool)
     parser.add_argument("--seed", type=int)
@@ -129,7 +118,8 @@ def experiment_name(cfg: dict) -> str:
     Settings at their usual value are left out to keep names short, e.g.
         cnn_img48_adam_lr0.001_bs64
         cnn_img48_adam_lr0.001_bs64_noaug_ls0.1_baseline
-        resnet18_img96_adam_lr0.0001_bs64_frozen
+        myresnet_img48_adam_lr0.001_bs64_w32-64-128_b2-2-2
+        myresnet_img48_adam_lr0.001_bs64_w32-64-128_b3-3-3_plain
     Settings not in the name (epochs, grad_clip, val_ratio, ...) are still recorded in
     experiments.csv and in results/<name>_config.yaml.
     """
@@ -145,19 +135,15 @@ def experiment_name(cfg: dict) -> str:
         name += f"_mom{cfg['momentum']}"
     if cfg.get("label_smoothing", 0):
         name += f"_ls{cfg['label_smoothing']}"
-    if cfg.get("dropout", 0.3) != 0.3:
+    if cfg["model"] == "cnn" and cfg.get("dropout", 0.3) != 0.3:
         name += f"_do{cfg['dropout']}"
-    if cfg.get("normalize", "gtsrb") != "gtsrb":
-        name += f"_{cfg['normalize']}norm"
     if cfg.get("seed", 42) != 42:
         name += f"_seed{cfg['seed']}"
-    if cfg["model"] == "resnet18":
-        if cfg.get("freeze_backbone"):
-            name += "_frozen"
-        if cfg.get("small_input"):
-            name += "_small"
-        if not cfg.get("pretrained", True):
-            name += "_scratch"
+    if cfg["model"] == "myresnet":
+        name += "_w" + "-".join(map(str, cfg["resnet_widths"]))
+        name += "_b" + "-".join(map(str, cfg["resnet_blocks"]))
+        if not cfg.get("residual", True):
+            name += "_plain"
     if cfg.get("tag"):
         name += f"_{cfg['tag']}"
     return name

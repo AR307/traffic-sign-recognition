@@ -34,12 +34,9 @@ N_CLASSES = len(CLASS_NAMES)
 def load_checkpoint(path: str, device):
     ckpt = torch.load(path, map_location=device, weights_only=False)
     cfg = ckpt["config"]
-    cfg["pretrained"] = False           # weights come from the checkpoint, no download needed
     cfg["experiment"] = ckpt.get("experiment", os.path.splitext(os.path.basename(path))[0])
     model = build_model(cfg).to(device)
-    # older checkpoints stored a duplicate "gradcam_layer.*" copy of layer4 -> drop it
-    state = {k: v for k, v in ckpt["state_dict"].items() if not k.startswith("gradcam_layer.")}
-    model.load_state_dict(state)
+    model.load_state_dict(ckpt["state_dict"])
     model.eval()
     return model, cfg
 

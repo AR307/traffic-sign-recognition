@@ -4,7 +4,8 @@ early stopping and experiment logging.
 
 Usage examples:
     python -m src.train                                   # use config.yaml
-    python -m src.train --model resnet18 --lr 0.0001 --img_size 64
+    python -m src.train --model myresnet --resnet_blocks 3,3,3
+    python -m src.train --model myresnet --residual false      # ablation: no skip connections
     python -m src.train --lr 0.01 --optimizer sgd --tag sgd_test
 The experiment name = settings + start time (e.g. cnn_img48_adam_lr0.001_bs64_1124-1530),
 so runs on different machines never get the same name.
@@ -34,7 +35,7 @@ from matplotlib.ticker import MaxNLocator
 from tqdm import tqdm
 
 from src.dataset import build_dataloaders
-from src.models import build_model, set_train_mode
+from src.models import build_model
 from src.summary import RUNS, rebuild, save_record, write_rows
 from src.utils import (add_common_args, count_parameters, ensure_dirs, environment_info,
                        experiment_name, get_device, load_config, set_seed, unique_name)
@@ -49,7 +50,7 @@ def build_optimizer(cfg, params):
 
 
 def train_one_epoch(model, loader, criterion, optimizer, device, grad_clip, scaler):
-    set_train_mode(model)        # frozen BatchNorm layers stay in eval mode
+    model.train()
     use_amp = scaler.is_enabled()
     total_loss, correct, n, grad_norms = 0.0, 0, 0, []
     for x, y in tqdm(loader, desc="train", leave=False):
@@ -192,10 +193,11 @@ def train(cfg: dict) -> str:
                    img_size=cfg["img_size"], augment=cfg["augment"],
                    balanced_sampling=cfg["balanced_sampling"],
                    label_smoothing=cfg["label_smoothing"],
-                   pretrained=cfg.get("pretrained", True) if cfg["model"] == "resnet18" else "",
-                   freeze_backbone=cfg.get("freeze_backbone", False),
-                   small_input=cfg.get("small_input", False),
-                   normalize=cfg.get("normalize", "gtsrb"), dropout=cfg.get("dropout"),
+                   dropout=cfg.get("dropout") if cfg["model"] == "cnn" else "",
+                   resnet_widths="-".join(map(str, cfg["resnet_widths"])) if cfg["model"] == "myresnet" else "",
+                   resnet_blocks="-".join(map(str, cfg["resnet_blocks"])) if cfg["model"] == "myresnet" else "",
+                   residual=cfg.get("residual", True) if cfg["model"] == "myresnet" else "",
+                   normalize=cfg.get("normalize", "gtsrb"),
                    amp=use_amp, deterministic=cfg.get("deterministic", True),
                    seed=cfg["seed"], params=n_params, trainable_params=n_trainable,
                    best_val_acc=round(best_acc, 4), best_epoch=best_epoch,
