@@ -1,0 +1,35 @@
+seed: 42
+deterministic: false
+data_dir: data/GTSRB
+img_size: 48
+val_ratio: 0.2
+crop_roi: true
+augment: true
+balanced_sampling: true
+normalize: gtsrb
+num_workers: 2
+model: myresnet
+dropout: 0.3
+resnet_widths:
+- 16
+- 32
+- 64
+resnet_blocks:
+- 2
+- 2
+- 2
+residual: true
+epochs: 15
+batch_size: 64
+optimizer: adam
+lr: 0.001
+weight_decay: 0.0001
+momentum: 0.9
+label_smoothing: 0.0
+grad_clip: 5.0
+early_stop_patience: 5
+amp: true
+results_dir: results
+weights_dir: weights
+tag: res14_narrow
+experiment: myresnet_img48_adam_lr0.001_bs64_w16-32-64_b2-2-2_res14_narrow_1207-1120

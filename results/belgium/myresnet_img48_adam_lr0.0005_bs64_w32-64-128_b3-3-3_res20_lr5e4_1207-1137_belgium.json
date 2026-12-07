@@ -1,0 +1,8 @@
+{
+  "experiment": "myresnet_img48_adam_lr0.0005_bs64_w32-64-128_b3-3-3_res20_lr5e4_1207-1137",
+  "model": "myresnet",
+  "belgium_images": 952,
+  "shared_classes": 20,
+  "test_loss": 0.3814,
+  "test_acc": 0.9107
+}
