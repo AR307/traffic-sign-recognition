@@ -7,8 +7,7 @@ Classify the 43 classes of the German Traffic Sign Recognition Benchmark (GTSRB)
 | Model | Description |
 |-------|-------------|
 | `cnn` | Custom CNN built from scratch (3 conv blocks + BatchNorm + Dropout, ~0.3 M params) — baseline |
-| `multiscale_cnn` | Sermanet-inspired Multi-Scale CNN fusing Stage-2 & Stage-3 representations (~1.1 M params) |
-| `myresnet` | Our own ResNet implementation (residual blocks written from the paper, CIFAR-style stem for 48×48 images, optional Squeeze-and-Excitation `--se true`), trained from scratch — main model |
+| `myresnet` | Our own ResNet implementation (residual blocks written from the paper, CIFAR-style stem for 48×48 images), trained from scratch — main model |
 
 The program can train both models, evaluate them on the official test set, and classify your own images from a simple GUI or the command line.
 
@@ -64,8 +63,7 @@ python main.py --image my_sign.png --model myresnet
 > Use images **cropped tightly around the sign** — the models are trained on ROI-cropped GTSRB images, so a full street scene will be classified poorly.
 
 ```bash
-python main.py --evaluate --weights weights/best_cnn.pt              # final GTSRB test-set evaluation
-python main.py --evaluate-belgium --weights weights/best_myresnet.pt # zero-shot cross-country test on BelgiumTSC
+python main.py --evaluate --weights weights/best_cnn.pt     # final test-set evaluation
 ```
 
 ---
@@ -81,13 +79,11 @@ traffic-sign-recognition/
 ├── src/
 │   ├── dataset.py       # CSV parsing, track-based split, ROI crop, augmentation, balanced sampler
 │   ├── models/
-│   │   ├── __init__.py       # build_model(cfg) factory
-│   │   ├── cnn.py            # TrafficSignCNN (from scratch)
-│   │   ├── multiscale_cnn.py # MultiScaleCNN (Stage-2 + Stage-3 feature fusion)
-│   │   └── my_resnet.py      # MyResNet: BasicBlock + optional SE + CIFAR/ImageNet stem
-│   ├── train.py              # training loop, grad clipping/monitoring, early stopping, experiment log
-│   ├── evaluate.py           # test accuracy, per-class report, confusion matrix, error examples
-│   ├── belgium_eval.py       # zero-shot cross-dataset evaluation on BelgiumTSC_Testing
+│   │   ├── __init__.py  # build_model(cfg) factory
+│   │   ├── cnn.py       # TrafficSignCNN (from scratch)
+│   │   └── my_resnet.py # MyResNet: our own ResNet (BasicBlock + MyResNet)
+│   ├── train.py         # training loop, grad clipping/monitoring, early stopping, experiment log
+│   ├── evaluate.py      # test accuracy, per-class report, confusion matrix, error examples
 │   ├── gradcam.py       # Grad-CAM implementation (hooks on the last conv layer)
 │   ├── eda.py           # dataset statistics, mean/std & figures for the report
 │   ├── summary.py       # per-run JSON records -> experiments.csv / test_results.csv
@@ -156,9 +152,6 @@ python -m src.train --model myresnet --resnet_blocks 5,5,5               # 32 la
 python -m src.train --model myresnet --resnet_blocks 3,3,3 --residual false   # same, NO skip connections
 python -m src.train --model myresnet --resnet_blocks 5,5,5 --residual false
 python -m src.train --model myresnet --resnet_widths 16,32,64            # narrower
-python -m src.train --model myresnet --resnet_widths 32,64,128,256 --resnet_blocks 2,2,2,2  # 18-layer ResNet
-python -m src.train --model myresnet --resnet_widths 32,64,128,256 --resnet_blocks 2,2,2,2 --se true  # + SE attention
-python -m src.train --model multiscale_cnn                                                  # Multi-Scale CNN
 python -m src.train --model myresnet --lr 0.0005                         # + usual hyper-parameters
 ```
 

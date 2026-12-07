@@ -46,8 +46,6 @@ def build_optimizer(cfg, params):
     if cfg["optimizer"] == "sgd":
         return torch.optim.SGD(params, lr=cfg["lr"], momentum=cfg.get("momentum", 0.9),
                                weight_decay=cfg["weight_decay"])
-    if cfg["optimizer"] == "adamw":
-        return torch.optim.AdamW(params, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     return torch.optim.Adam(params, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
 
 
@@ -195,11 +193,10 @@ def train(cfg: dict) -> str:
                    img_size=cfg["img_size"], augment=cfg["augment"],
                    balanced_sampling=cfg["balanced_sampling"],
                    label_smoothing=cfg["label_smoothing"],
-                   dropout=cfg.get("dropout") if cfg["model"] in ("cnn", "multiscale_cnn") else "",
+                   dropout=cfg.get("dropout") if cfg["model"] == "cnn" else "",
                    resnet_widths="-".join(map(str, cfg["resnet_widths"])) if cfg["model"] == "myresnet" else "",
                    resnet_blocks="-".join(map(str, cfg["resnet_blocks"])) if cfg["model"] == "myresnet" else "",
                    residual=cfg.get("residual", True) if cfg["model"] == "myresnet" else "",
-                   se=cfg.get("se", False) if cfg["model"] == "myresnet" else "",
                    normalize=cfg.get("normalize", "gtsrb"),
                    amp=use_amp, deterministic=cfg.get("deterministic", True),
                    seed=cfg["seed"], params=n_params, trainable_params=n_trainable,

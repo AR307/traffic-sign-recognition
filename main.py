@@ -106,9 +106,6 @@ def main():
     parser.add_argument("--download", action="store_true")
     parser.add_argument("--train", action="store_true")
     parser.add_argument("--evaluate", action="store_true")
-    parser.add_argument("--evaluate-belgium", dest="evaluate_belgium", action="store_true",
-                        help="zero-shot evaluation on BelgiumTSC test set")
-    parser.add_argument("--belgium_dir", default="data/BelgiumTSC/Testing")
     add_common_args(parser)            # --model, --lr, --img_size, ... (used by --train)
     args = parser.parse_args()
     weights = args.weights or default_weights(args.model)
@@ -118,14 +115,8 @@ def main():
         from src.utils import load_config
         overrides = {k: v for k, v in vars(args).items()
                      if k not in ("image", "weights", "gradcam", "download", "train",
-                                  "evaluate", "evaluate_belgium", "belgium_dir", "config")}
+                                  "evaluate", "config")}
         train(load_config(args.config, overrides))
-    elif args.evaluate_belgium:
-        from src.belgium_eval import download_belgium_test, evaluate_belgium
-        bdir = args.belgium_dir
-        if not os.path.isdir(bdir):
-            bdir = download_belgium_test(os.path.dirname(bdir.rstrip("/\\")) or "data/BelgiumTSC")
-        evaluate_belgium(weights, bdir)
     elif args.evaluate:
         sys.argv = ["evaluate", "--weights", weights]
         from src.evaluate import main as evaluate_main
