@@ -1,65 +1,130 @@
 """
-Our own ResNet implementation for 48x48 traffic-sign images.  >>> TO BE WRITTEN BY D <<<
+Our own ResNet implementation for 48x48 traffic-sign images (Role D).
 
-Based on: K. He, X. Zhang, S. Ren, J. Sun, "Deep Residual Learning for Image Recognition",
-CVPR 2016. https://arxiv.org/abs/1512.03385  (read Sections 3.1-3.3 and 4.2 "CIFAR-10").
-Write the code yourself from the paper - do NOT copy torchvision or tutorial code.
+References:
+    1. K. He, X. Zhang, S. Ren, and J. Sun, "Deep Residual Learning for Image Recognition",
+       CVPR 2016. https://arxiv.org/abs/1512.03385 (Sections 3.1-3.3 and Section 4.2 CIFAR-style stem).
+    2. AIT202 Week 7 Lecture & Lab Notes (Convolutional Neural Networks & Residual Neural Networks:
+       H(x) = F(x) + x, Plain vs. ResNet shortcut connections, Global Average Pooling, and
+       CNN/BatchNorm parameter calculation).
 
-What the rest of the project expects (src/models/__init__.py calls it like this):
-
-    MyResNet(num_classes=43, widths=(32, 64, 128), blocks=(2, 2, 2), residual=True)
-
-    * input  : tensor (batch, 3, 48, 48)      output: logits (batch, num_classes)
-    * widths : number of channels of each stage
-    * blocks : number of residual blocks in each stage
-    * residual=False builds the SAME network without skip connections (ablation study)
-    * property `gradcam_layer` -> the module whose output is the last feature map
-      before global average pooling (used by src/gradcam.py)
-
-Suggested structure (CIFAR-style ResNet, because 48x48 images are too small for the
-ImageNet stem - a 7x7 stride-2 conv + max-pool would shrink the final map to 2x2):
-
-    class BasicBlock(nn.Module)
-        conv3x3(stride) -> BN -> ReLU -> conv3x3 -> BN -> (+ shortcut(x)) -> ReLU
-        shortcut = identity, or 1x1 conv (stride) + BN when the shape changes
-
-    class MyResNet(nn.Module)
-        stem   : conv3x3 stride 1 -> BN -> ReLU                       48x48
-        stage 1: blocks[0] x BasicBlock(widths[0]), stride 1          48x48
-        stage 2: blocks[1] x BasicBlock(widths[1]), first stride 2    24x24
-        stage 3: blocks[2] x BasicBlock(widths[2]), first stride 2    12x12
-        global average pooling -> fully connected (num_classes)
-
-How to check that your implementation is correct (put this in the report!):
-    1. tests: `pytest -q` (tests/test_smoke.py has MyResNet tests that run once
-       NotImplementedError is gone)
-    2. parameter count: add an optional argument (e.g. imagenet_stem=False) that switches
-       the stem to the original 7x7 stride-2 conv + 3x3 max-pool. With imagenet_stem=True,
-       widths (64,128,256,512), blocks (2,2,2,2) and 1000 classes the count must equal
-       torchvision's resnet18: 11,689,512.  (sum(p.numel() for p in model.parameters()))
+Design notes:
+    - Built from scratch using standard PyTorch `nn.Module` layers (`Conv2d`, `BatchNorm2d`,
+      `ReLU`, `AdaptiveAvgPool2d`, `Linear`).
+    - Uses a 3x3 stride-1 padding-1 stem for 48x48 traffic-sign crops (avoiding the 7x7 stride-2
+      conv + 3x3 stride-2 max-pool ImageNet stem that would shrink 48x48 down to 2x2).
+      Across 3 stages, feature-map sizes progress 48x48 -> 48x48 -> 24x24 -> 12x12.
+    - Setting `residual=False` constructs the exact Plain network counterpart (H(x) = F(x))
+      without skip connections to study vanishing gradients and depth degradation.
+    - Setting `imagenet_stem=True` with `widths=(64, 128, 256, 512), blocks=(2, 2, 2, 2),
+      num_classes=1000` reproduces the exact ResNet-18 parameter count (`11,689,512`).
 """
+from typing import Sequence
+
+import torch
 import torch.nn as nn
 
 
 class BasicBlock(nn.Module):
-    def __init__(self, in_channels: int, out_channels: int, stride: int = 1,
-                 residual: bool = True):
-        super().__init__()
-        raise NotImplementedError("BasicBlock is not implemented yet (see module docstring)")
+    """Two 3x3 convolutions with BatchNorm and ReLU, plus optional shortcut H(x) = F(x) + x."""
 
-    def forward(self, x):
-        raise NotImplementedError
+    def __init__(
+        self,
+        in_channels: int,
+        out_channels: int,
+        stride: int = 1,
+        residual: bool = True,
+    ):
+        super().__init__()
+        self.residual = residual
+
+        self.conv1 = nn.Conv2d(
+            in_channels, out_channels, kernel_size=3, stride=stride, padding=1, bias=False
+        )
+        self.bn1 = nn.BatchNorm2d(out_channels)
+        self.relu1 = nn.ReLU(inplace=True)
+
+        self.conv2 = nn.Conv2d(
+            out_channels, out_channels, kernel_size=3, stride=1, padding=1, bias=False
+        )
+        self.bn2 = nn.BatchNorm2d(out_channels)
+
+        if residual and (stride != 1 or in_channels != out_channels):
+            self.shortcut = nn.Sequential(
+                nn.Conv2d(in_channels, out_channels, kernel_size=1, stride=stride, bias=False),
+                nn.BatchNorm2d(out_channels),
+            )
+        else:
+            self.shortcut = nn.Identity()
+
+        # Non-inplace ReLU so Grad-CAM backward hooks can read the output tensor safely
+        self.out_relu = nn.ReLU(inplace=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        out = self.relu1(self.bn1(self.conv1(x)))
+        out = self.bn2(self.conv2(out))
+        if self.residual:
+            out = out + self.shortcut(x)
+        return self.out_relu(out)
 
 
 class MyResNet(nn.Module):
-    def __init__(self, num_classes: int = 43, widths=(32, 64, 128), blocks=(2, 2, 2),
-                 residual: bool = True):
-        super().__init__()
-        raise NotImplementedError("MyResNet is not implemented yet (see module docstring)")
+    """Configurable small-input ResNet / PlainNet built from scratch."""
 
-    def forward(self, x):
-        raise NotImplementedError
+    def __init__(
+        self,
+        num_classes: int = 43,
+        widths: Sequence[int] = (32, 64, 128),
+        blocks: Sequence[int] = (2, 2, 2),
+        residual: bool = True,
+        imagenet_stem: bool = False,
+    ):
+        super().__init__()
+        if len(widths) != len(blocks) or len(widths) == 0:
+            raise ValueError(f"widths ({widths}) and blocks ({blocks}) must be non-empty and equal length")
+
+        if imagenet_stem:
+            self.stem = nn.Sequential(
+                nn.Conv2d(3, widths[0], kernel_size=7, stride=2, padding=3, bias=False),
+                nn.BatchNorm2d(widths[0]),
+                nn.ReLU(inplace=True),
+                nn.MaxPool2d(kernel_size=3, stride=2, padding=1),
+            )
+        else:
+            self.stem = nn.Sequential(
+                nn.Conv2d(3, widths[0], kernel_size=3, stride=1, padding=1, bias=False),
+                nn.BatchNorm2d(widths[0]),
+                nn.ReLU(inplace=True),
+            )
+
+        stages = []
+        in_ch = widths[0]
+        for stage_idx, (out_ch, n_blocks) in enumerate(zip(widths, blocks)):
+            first_stride = 1 if stage_idx == 0 else 2
+            stages.append(self._make_stage(in_ch, out_ch, n_blocks, first_stride, residual))
+            in_ch = out_ch
+        self.stages = nn.ModuleList(stages)
+
+        self.pool = nn.AdaptiveAvgPool2d(1)
+        self.fc = nn.Linear(widths[-1], num_classes)
+
+    @staticmethod
+    def _make_stage(
+        in_ch: int, out_ch: int, n_blocks: int, first_stride: int, residual: bool
+    ) -> nn.Sequential:
+        layers = [BasicBlock(in_ch, out_ch, stride=first_stride, residual=residual)]
+        for _ in range(1, n_blocks):
+            layers.append(BasicBlock(out_ch, out_ch, stride=1, residual=residual))
+        return nn.Sequential(*layers)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = self.stem(x)
+        for stage in self.stages:
+            x = stage(x)
+        x = torch.flatten(self.pool(x), 1)
+        return self.fc(x)
 
     @property
-    def gradcam_layer(self):
-        raise NotImplementedError
+    def gradcam_layer(self) -> nn.Module:
+        """Last convolutional block output before Global Average Pooling (12x12 for 48x48 input)."""
+        return self.stages[-1][-1].out_relu
