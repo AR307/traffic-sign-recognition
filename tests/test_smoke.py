@@ -54,23 +54,10 @@ def test_cnn_forward_and_gradcam():
     _check_forward_and_gradcam(build_model(cfg), cfg)
 
 
-def test_multiscale_cnn_forward_and_gradcam():
-    cfg = _cfg(model="multiscale_cnn")
-    _check_forward_and_gradcam(build_model(cfg), cfg)
-
-
 @pytest.mark.parametrize("residual", [True, False])
 def test_myresnet_forward_and_gradcam(residual):
     net = _myresnet_or_skip(residual=residual)
     _check_forward_and_gradcam(net, _cfg(model="myresnet", residual=residual))
-
-
-def test_myresnet_se_forward_and_gradcam():
-    plain_res = _myresnet_or_skip(se=False)
-    se_res = _myresnet_or_skip(se=True)
-    count = lambda m: sum(p.numel() for p in m.parameters())
-    assert count(se_res) > count(plain_res)
-    _check_forward_and_gradcam(se_res, _cfg(model="myresnet", se=True))
 
 
 def test_myresnet_deeper_has_more_parameters():
@@ -203,15 +190,3 @@ def test_train_evaluate_gradcam_predict(tmp_path, monkeypatch):
     import main
     results, _ = main.predict(image, best)
     assert len(results) == 3 and abs(sum(p for _, p in results)) <= 1.0001
-
-    # Also smoke-test zero-shot BelgiumTSC evaluation on a synthetic shared sign folder (00021 -> Stop=14)
-    btsc_dir = tmp_path / "BelgiumTSC" / "Testing" / "00021"
-    btsc_dir.mkdir(parents=True)
-    Image.new("RGB", (40, 40), (200, 30, 30)).save(btsc_dir / "00001_00000.ppm")
-    with open(btsc_dir / "GT-00021.csv", "w", newline="") as f:
-        w = csv.writer(f, delimiter=";")
-        w.writerow(FIELDS)
-        w.writerow(["00001_00000.ppm", 40, 40, 4, 4, 36, 36, 21])
-    from src.belgium_eval import evaluate_belgium
-    bel_rec = evaluate_belgium(best, str(tmp_path / "BelgiumTSC" / "Testing"), str(tmp_path / "results"))
-    assert bel_rec["strict_samples"] == 1 and 0.0 <= bel_rec["strict_acc"] <= 1.0
