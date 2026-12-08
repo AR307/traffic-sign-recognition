@@ -102,6 +102,60 @@ traffic-sign-recognition/
 
 ## Key design decisions
 
+### Role A data interfaces and evidence
+
+GTSRB: `build_dataloaders(cfg, with_test=True)` in `src.dataset` returns
+`(train_loader, val_loader, test_loader)`. The last entry is `None` if official
+test labels are absent. B/C should use the same seed, ratio and preprocessing.
+Each batch contains float32 images `[N, 3, img_size, img_size]` and integer GTSRB
+labels 0–42. Only training uses random augmentation and optional balanced sampling.
+
+```python
+from src.utils import load_config
+from src.dataset import build_dataloaders
+cfg = load_config()
+train_loader, val_loader, test_loader = build_dataloaders(cfg, with_test=True)
+```
+
+D can audit BelgiumTSC without weights, then evaluate a frozen selected checkpoint:
+
+```bash
+python -m src.belgium_eval --audit_only
+python -m src.belgium_eval --weights weights/best_myresnet.pt
+python -m src.data_analysis --belgium_dir data/BelgiumTSC/Testing
+```
+
+The first command downloads the official testing archive when needed. For local
+archives use `--belgium_root PATH`; `--belgium_dir` in the analysis command points
+to its `Testing` subdirectory. Analysis writes only `report/role_a/` by default;
+`--output PATH` selects another destination. It does not change older team figures.
+
+`class_mapping.csv` is the reviewable copy of the evaluation mapping; an automated
+test checks that it matches the code. There are 22 mapped categories, 20 represented
+in the official test archive, and 952 mapped unique images. Two zero-count mappings
+are A33 and D3b. All 43 model outputs remain eligible; non-shared predictions count
+as errors. Never use Belgian test results to select hyperparameters.
+
+Mapping is operational, with national semantic differences: C23 uses a similar
+truck pictogram but does not establish the German 3.5t threshold. Treat that match
+as approximate, disclose it and agree any stricter protocol before evaluating models.
+The official archive has 2,520 unique images and 2,534 CSV rows (14 duplicates).
+
+Legacy normalization constants are retained to reproduce existing checkpoints.
+Their provenance is unrecorded and the train-only ROI statistics measured by
+`python -m src.eda --stats` differ. Do not silently replace constants for an existing
+checkpoint; a changed normalization protocol requires retraining. This command
+computes original-resolution, pixel-weighted statistics, before resize/augmentation.
+
+Generated evidence: split/class CSV tables, audit JSON, original sample grids,
+class distributions and a data workflow image. `report/role_a/review_notes.txt`
+provides Dataset and Implementation review material and identifies remaining
+student/team decisions. Follow the course policy on AI assistance before using it
+in submitted coursework; it is not a submission-ready report.
+
+Sources: [official BelgiumTS release](https://btsd.ethz.ch/shareddata/),
+[class-code order](https://btsd.ethz.ch/shareddata/BelgiumTS/reducedSetTS.txt).
+
 | Decision | Why | Where |
 |----------|-----|-------|
 | **Validation split by track**, not by image | GTSRB images come in tracks of ~30 consecutive frames of the same physical sign. A random split puts near-identical frames in train and val → inflated validation accuracy. We hold out whole tracks per class. | `src/dataset.py::split_by_track` |
@@ -109,7 +163,7 @@ traffic-sign-recognition/
 | **ROI crop** | The annotation CSV gives the sign's bounding box; cropping removes background clutter. | `crop_roi` in `config.yaml` |
 | **No horizontal flip** | Flipping changes meaning ("turn left" ↔ "turn right", "keep left" ↔ "keep right"). Augmentation = small rotation, translation/scale, colour jitter. | `build_transforms` |
 | **Class imbalance** (~210 → ~2250 images per class) | `WeightedRandomSampler` with weight = 1 / class frequency; label smoothing available as an experiment. | `make_balanced_sampler` |
-| **Normalisation** | Per-channel mean/std of the GTSRB training images (verify with `python -m src.eda --stats`). | `normalize` |
+| **Normalisation** | Legacy constants retained for checkpoint compatibility; original provenance unrecorded. Train-only measured statistics differ; see Role A notes above. | `normalize` |
 | **Input size & ResNet stem** | 48×48 for both models (signs are small, 15–250 px). The original ImageNet ResNet stem (7×7 stride-2 conv + max-pool) would shrink the last feature map to 2×2, so MyResNet uses a CIFAR-style 3×3 stride-1 stem (He et al., Sec. 4.2): 48 → 24 → 12. | `img_size`, `src/models/my_resnet.py` |
 | **Training stability & reproducibility** | Mixed-precision (AMP) training on GPU with gradient scaling; gradient-norm clipping on the unscaled gradients (and logging), `ReduceLROnPlateau`, early stopping on val accuracy; fixed seed for Python/NumPy/torch, DataLoader generator & workers, cuDNN deterministic mode; python/torch/device logged per run. | `src/train.py`, `src/utils.py` |
 | **Experiment bookkeeping** | The experiment name encodes every varied setting (img size, optimizer, lr, bs, weight decay, momentum, aug, sampling, smoothing, dropout, ResNet widths / blocks / residual) plus the start time, so runs never overwrite each other — not even across team members' machines. Each run writes its own `results/runs/<name>.json`; the CSV tables are generated from these files, so parallel PRs never conflict. | `experiment_name`, `src/summary.py` |

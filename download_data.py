@@ -25,12 +25,19 @@ FILES = {
     "GTSRB_Final_Test_GT.zip": os.path.join("data", "GTSRB"),
 }
 
+_last_progress_percent = None
+
 
 def _progress(block_num, block_size, total_size):
+    global _last_progress_percent
     if total_size <= 0:
         return
     done = min(block_num * block_size, total_size)
     pct = done * 100 / total_size
+    whole_percent = int(pct)
+    if whole_percent == _last_progress_percent and done < total_size:
+        return
+    _last_progress_percent = whole_percent
     sys.stdout.write(f"\r  {pct:5.1f}%  ({done / 1e6:.1f} / {total_size / 1e6:.1f} MB)")
     sys.stdout.flush()
 
@@ -40,12 +47,22 @@ def download_and_extract(name: str, extract_to: str) -> None:
     zip_path = os.path.join("data", name)
     if not os.path.exists(zip_path):
         print(f"Downloading {name} ...")
-        urllib.request.urlretrieve(BASE_URL + name, zip_path, _progress)
+        partial = zip_path + ".part"
+        urllib.request.urlretrieve(BASE_URL + name, partial, _progress)
+        os.replace(partial, zip_path)
         print()
     else:
         print(f"{name} already downloaded, skipping.")
     print(f"Extracting {name} -> {extract_to}")
     with zipfile.ZipFile(zip_path) as zf:
+        bad_member = zf.testzip()
+        if bad_member:
+            raise zipfile.BadZipFile(f"CRC check failed for {bad_member}")
+        root_real = os.path.realpath(extract_to)
+        for member in zf.infolist():
+            target = os.path.realpath(os.path.join(extract_to, member.filename))
+            if os.path.commonpath([root_real, target]) != root_real:
+                raise ValueError(f"Unsafe path in {name}: {member.filename}")
         zf.extractall(extract_to)
 
 

@@ -1,0 +1,5 @@
+split,images,classes
+gtsrb_train,31379,43
+gtsrb_validation,7830,43
+gtsrb_test,12630,43
+belgium_mapped_test,952,20
