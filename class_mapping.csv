@@ -1,0 +1,23 @@
+belgium_id,belgium_code,gtsrb_id,match_basis,limitation
+0,A13,22,visual_semantic,
+2,A15,23,visual_semantic,
+3,A1A,19,visual_semantic,
+4,A1B,20,visual_semantic,
+5,A1C,21,visual_semantic,First bend left only
+7,A23,28,visual_semantic,
+8,A25,29,visual_semantic,
+10,A31,25,visual_semantic,
+11,A33,26,visual_semantic,Zero images in official test split
+13,A51,18,visual_semantic,
+16,A7C,24,visual_semantic,
+17,B15A,11,visual_semantic,
+19,B1,13,visual_semantic,
+21,B5,14,visual_semantic,
+22,C1,17,visual_semantic,
+25,C23,16,pictogram_approximation,Belgian goods vehicle ban does not imply German 3.5t threshold
+28,C3,15,visual_semantic,
+31,C35,9,visual_semantic,
+34,D1a,35,visual_semantic,
+36,D3b,36,visual_semantic,Zero images in official test split
+37,D5,40,visual_semantic,
+61,B9,12,visual_semantic,

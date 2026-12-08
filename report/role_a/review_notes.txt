@@ -1,0 +1,110 @@
+Role A evidence and report-review notes
+AI-assisted reference draft. Student/team review required under the course policy.
+Do not submit this text directly as student-authored coursework.
+
+DATASET CHAPTER: VERIFIED FACTS AND DISCUSSION POINTS
+
+GTSRB is the primary classification dataset, containing 43 traffic-sign classes.
+The official training archive provides 39,209 images and the labelled official
+test partition contains 12,630 images. The official training images contain
+1,307 (class, track) groups. With seed 42 and validation ratio 0.2, this project
+uses 31,379 training and 7,830 validation images. The official test is separate.
+The ratio is applied to tracks per class, so the image ratio is not exactly 80/20.
+Explain why multiple nearly identical frames of one sign require grouped splitting.
+
+BelgiumTSC is an external test source, not additional training data in this project.
+Its official Testing archive contains 2,520 unique images across 53 nonempty
+classes out of 62 class directories. The CSVs contain 2,534 rows, including 14
+duplicate filenames: eight in class 35 and six in class 38. No unique annotated
+image was missing in the downloaded release. Count unique files, not CSV rows.
+
+class_mapping.csv records 22 visual/semantic correspondences to GTSRB labels.
+Only 20 mapped categories occur in this official test partition; they contain
+952 images. A33 (traffic lights) and D3b (straight/right) have zero test images.
+C23 is a pictogram approximation: a Belgian goods-vehicle ban is not an exact
+equivalent of the German class-16 3.5t restriction. This limitation must be
+explicit in any report; do not describe all mappings as legally identical.
+Agree whether to retain C23 or define a stricter subset before looking at scores.
+Preserving it here keeps the image protocol compatible with existing team runs.
+
+Selection rationale to explain in your own words: GTSRB is the course's main
+benchmark; BelgiumTSC tests a change in country and image acquisition conditions.
+This evaluates a filtered overlap subset, not recognition of all 62 Belgian classes.
+Repeated views and class imbalance limit independence and interpretation of scores.
+
+Tables: split_summary.csv, gtsrb_class_counts.csv, belgium_class_counts.csv.
+Figures: gtsrb_samples.png, belgium_samples.png, class_distributions.png.
+These sample grids show original images, rather than processed tensors.
+Use these in Dataset. Keep preprocessing details in Implementation.
+
+IMPLEMENTATION CHAPTER: PREPROCESSING REVIEW MATERIAL
+
+Annotations are read from semicolon-delimited CSV files. GTSRB Sample objects
+contain image path, ROI, class label and track number parsed from the filename.
+split_by_track groups by (class, track), shuffles tracks with the configured seed,
+and reserves whole tracks per class. Invalid ratios and single-track classes
+raise errors. The measured train/validation track overlap is zero.
+
+GTSRBDataset opens an RGB image, optionally crops its annotation ROI, then applies
+the configured transform. The PIL crop uses the supplied (x1,y1,x2,y2) tuple with
+exclusive right/bottom bounds. That describes the current implementation; it is
+not a separate verification of the archive's coordinate-endpoint convention.
+Preprocessing order: ROI -> Resize 48x48 -> training-only augmentation -> ToTensor
+-> per-channel Normalize. ToTensor scales bytes into [0,1]. Validation and test
+omit all random augmentation. Belgium reuses the checkpoint's size/crop/normalizer.
+
+Default training augmentation: rotation +/-10 degrees; affine translation up to
+10% and scale 0.9-1.1; brightness/contrast jitter 0.3 and saturation jitter 0.2.
+There is no horizontal flip because it can change traffic-sign meaning.
+Balanced training sampling assigns inverse-class-frequency weights and draws
+len(train) samples with replacement. An epoch therefore need not contain each
+training image once. Validation and test retain their natural distributions.
+
+Configuration for existing runs:
+image size=48; batch size=64; seed=42; validation ratio=0.2; crop_roi=true;
+augment=true; balanced_sampling=true; normalize=gtsrb; num_workers=2.
+Returned images are float32 [N,3,48,48], with integer labels 0-42.
+See README for calls that B/C/D can import without duplicating preprocessing.
+
+Normalization limitation:
+Legacy mean=(0.3403,0.3121,0.3214); std=(0.2724,0.2608,0.2669).
+Original derivation is unrecorded. Measured seed-42 train-only ROI pixel statistics:
+mean=(0.395405,0.350440,0.364467); std=(0.302485,0.291188,0.297600).
+This measurement uses original-resolution pixels before resize/augmentation.
+Neither validation, official test nor Belgium data contributes to those statistics.
+The legacy constants are preserved for checkpoint compatibility; no automatic
+replacement or new normalization experiment is claimed. Student/team must explain
+this accurately or retrain under a documented protocol if the protocol is changed.
+
+Evaluation and integrity:
+Belgium CSV filenames are deduplicated and missing annotations/images raise errors.
+Downloads use TLS verification, partial-file names and ZIP CRC/path checks.
+The model remains a 43-way classifier; predictions to non-shared labels are errors.
+Evaluation uses model.eval(), no_grad(), CrossEntropyLoss and sample-weighted mean
+loss. Count mapped table categories separately from represented test categories.
+No model should be selected or tuned on external test accuracy.
+
+Workflow figure: data_workflow.png. It covers the data-preparation contribution;
+the team must integrate its model architecture/training details into the full diagram.
+
+VERIFICATION AND STUDENT HANDOFF
+Focused tests plus the existing synthetic training/evaluation/Grad-CAM/prediction
+suite verify data interfaces. See current pytest result from the accompanying chat.
+Real dataset reading, counts and batches were checked. Existing trained weights
+are absent, so new real-model accuracies and F1 scores have NOT been produced.
+Do not interpret successful data tests as proof of any published accuracy claim.
+
+Before coursework submission: explain each design choice yourself; follow the
+instructor's AI policy; review sample-label pairs; decide the C23 mapping treatment;
+reconcile normalization claims; provide your own report narrative and contribution
+statement. A second team member should review the isolated branch before merging.
+
+SOURCES
+GTSRB archive and citation: Stallkamp et al., Man vs. Computer: Benchmarking
+Machine Learning Algorithms for Traffic Sign Recognition, Neural Networks 32 (2012).
+https://sid.erda.dk/public/archives/daaeac0d7ce1152aea9b61d9f1e19370/published-archive.html
+BelgiumTS release: https://btsd.ethz.ch/shareddata/
+Class order: https://btsd.ethz.ch/shareddata/BelgiumTS/reducedSetTS.txt
+Sign artwork: https://btsd.ethz.ch/shareddata/BelgiumTS/DefinedTS.tar.gz
+Dataset reference: Timofte, Zimmermann and Van Gool, Multi-view traffic sign
+detection, recognition, and 3D localisation, Machine Vision and Applications (2014).

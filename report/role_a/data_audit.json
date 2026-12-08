@@ -1,0 +1,16 @@
+{
+  "archive_images": 2520,
+  "archive_images_match_expected": true,
+  "csv_rows": 2534,
+  "duplicate_csv_rows": 14,
+  "missing_unique_images": 0,
+  "mapped_categories": 22,
+  "observed_mapped_categories": 20,
+  "mapped_images": 952,
+  "mapped_subset_matches_expected": true,
+  "seed": 42,
+  "val_ratio": 0.2,
+  "train_val_track_overlap": 0,
+  "gtsrb_official_training_images": 39209,
+  "gtsrb_training_tracks": 1307
+}

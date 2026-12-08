@@ -77,3 +77,27 @@ never overwrite each other.
 German Traffic Sign Recognition Benchmark (GTSRB)
 https://sid.erda.dk/public/archives/daaeac0d7ce1152aea9b61d9f1e19370/published-archive.html
 J. Stallkamp et al., Neural Networks 32, pp. 323-332, 2012.
+
+7. ROLE A DATA INTERFACES AND BELGIUM TESTING
+-------------------------------------------
+GTSRB: src.dataset.build_dataloaders(cfg, with_test=True) returns train,
+validation and test loaders; test is None if the test-label CSV is missing.
+Images: float32 [N,3,48,48] by default. Labels: GTSRB integers 0-42.
+Use the same seed and track split for CNN and MyResNet comparisons.
+
+Audit BelgiumTSC (downloads the official archive when needed):
+  python -m src.belgium_eval --audit_only
+Evaluate only a frozen checkpoint after validation-based model selection:
+  python -m src.belgium_eval --weights weights/best_myresnet.pt
+Generate both datasets' class counts, sample grids and data workflow:
+  python -m src.data_analysis --belgium_dir data/BelgiumTSC/Testing
+Outputs are under report/role_a/; older team figures are preserved.
+
+Mapping review: class_mapping.csv (checked against code by tests).
+22 mappings, 20 represented test classes, 952 unique evaluation images.
+The C23 truck-sign correspondence is approximate: national rules differ.
+All 43 output classes remain eligible; no Belgian training or tuning.
+Normalization constants are legacy values, retained for existing models.
+Measured train-only ROI statistics differ; see report/role_a/review_notes.txt.
+That file contains review material, not a submission-ready coursework report.
+Official Belgian release: https://btsd.ethz.ch/shareddata/

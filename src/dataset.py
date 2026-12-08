@@ -28,8 +28,9 @@ from torchvision import transforms
 
 from src.utils import seed_worker
 
-# Per-channel mean / std of GTSRB training images (RGB, range 0-1).
-# Re-compute with `python -m src.eda --stats` and update if they differ.
+# Legacy normalization constants retained for compatibility with trained checkpoints.
+# Their original computation is not recorded. Recompute train-only ROI statistics
+# with `python -m src.eda --stats`; changing these requires new training runs.
 GTSRB_MEAN = (0.3403, 0.3121, 0.3214)
 GTSRB_STD = (0.2724, 0.2608, 0.2669)
 NORM_STATS = {"gtsrb": (GTSRB_MEAN, GTSRB_STD)}
@@ -77,6 +78,9 @@ def load_test_samples(data_dir: str) -> List[Sample]:
 
 def split_by_track(samples: List[Sample], val_ratio: float, seed: int):
     """Hold out whole tracks (per class) for validation -> no frame leakage."""
+    if not 0 < val_ratio < 1:
+        raise ValueError(f"val_ratio must be between 0 and 1, got {val_ratio}")
+
     groups = defaultdict(list)                      # (class, track) -> samples
     for s in samples:
         groups[(s.label, s.track)].append(s)
@@ -87,10 +91,16 @@ def split_by_track(samples: List[Sample], val_ratio: float, seed: int):
 
     rng = random.Random(seed)
     train, val = [], []
-    for label, tracks in tracks_per_class.items():
+    for label in sorted(tracks_per_class):
+        tracks = tracks_per_class[label]
         tracks = sorted(tracks)
+        if len(tracks) < 2:
+            raise ValueError(
+                f"Class {label} has only {len(tracks)} track; at least 2 are required "
+                "for a leakage-free train/validation split"
+            )
         rng.shuffle(tracks)
-        n_val = max(1, round(len(tracks) * val_ratio))
+        n_val = min(len(tracks) - 1, max(1, round(len(tracks) * val_ratio)))
         val_tracks = set(tracks[:n_val])            # slicing the shuffled track list
         for t in tracks:
             (val if t in val_tracks else train).extend(groups[(label, t)])

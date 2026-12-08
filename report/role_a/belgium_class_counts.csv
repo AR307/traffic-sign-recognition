@@ -1,0 +1,23 @@
+belgium_id,gtsrb_id,class_name,images
+0,22,Bumpy road,6
+2,23,Slippery road,7
+3,19,Dangerous curve to the left,6
+4,20,Dangerous curve to the right,12
+5,21,Double curve,3
+7,28,Children crossing,90
+8,29,Bicycles crossing,12
+10,25,Road work,28
+11,26,Traffic signals,0
+13,18,General caution,39
+16,24,Road narrows on the right,12
+17,11,Right-of-way at next intersection,183
+19,13,Yield,163
+21,14,Stop,45
+22,17,No entry,61
+25,16,Vehicles over 3.5t prohibited,3
+28,15,No vehicles,51
+31,9,No passing,86
+34,35,Ahead only,9
+36,36,Go straight or right,0
+37,40,Roundabout mandatory,31
+61,12,Priority road,105
