@@ -80,13 +80,15 @@ traffic-sign-recognition/
 │   ├── dataset.py       # CSV parsing, track-based split, ROI crop, augmentation, balanced sampler
 │   ├── models/
 │   │   ├── __init__.py  # build_model(cfg) factory
-│   │   ├── cnn.py       # TrafficSignCNN (from scratch)
+│   │   ├── cnn.py       # BaselineCNN + TrafficSignCNN (improved), from scratch
 │   │   └── my_resnet.py # MyResNet: our own ResNet (BasicBlock + MyResNet)
 │   ├── train.py         # training loop, grad clipping/monitoring, early stopping, experiment log
 │   ├── evaluate.py      # test accuracy, per-class report, confusion matrix, error examples
 │   ├── gradcam.py       # Grad-CAM implementation (hooks on the last conv layer)
 │   ├── eda.py           # dataset statistics, mean/std & figures for the report
 │   ├── summary.py       # per-run JSON records -> experiments.csv / test_results.csv
+│   ├── cnn_experiments.py # CNN baseline/improved + tuning plan, runner, summary table & figures
+│   ├── compare_curves.py  # overlay loss / accuracy curves of several runs
 │   └── utils.py         # config, seeding, device, experiment names, CLI flags
 ├── tests/test_smoke.py  # end-to-end smoke tests on a fake mini-GTSRB (pytest -q)
 ├── .github/             # CI workflow, PR template, issue templates
@@ -184,19 +186,28 @@ pytest -q                                                     # smoke tests (no 
 ```
 
 ```bash
-# --- CNN baseline & ablations ---
-python -m src.train --tag baseline
-python -m src.train --lr 0.01
-python -m src.train --lr 0.0001
-python -m src.train --optimizer sgd --lr 0.01
-python -m src.train --batch_size 128
-python -m src.train --augment false
-python -m src.train --balanced_sampling false
-python -m src.train --label_smoothing 0.1
-python -m src.train --weight_decay 0.001
-python -m src.train --img_size 32
-python -m src.train --dropout 0.5
+# --- CNN: Baseline vs Improved + hyper-parameter tuning (one setting changed per run) ---
+python -m src.cnn_experiments --list                 # plan: 11 runs in 6 groups (+ optional data group)
+python -m src.cnn_experiments --run --dry_run        # print the commands only
+python -m src.cnn_experiments --run                  # run all missing runs (~5 min each on a laptop GPU)
+python -m src.cnn_experiments --run --groups learning_rate,dropout
+python -m src.cnn_experiments --run --seeds 1,2 --groups architecture   # repeat with other seeds
+python -m src.cnn_experiments --report               # results/cnn_tuning_summary.csv + report/figures/cnn_<group>.png
+
+# single runs, if needed
+python -m src.train --cnn_variant baseline --tag B_baseline
+python -m src.train --lr 0.01 --tag B_lr0.01
+
+# overlay any runs' loss / accuracy curves in one figure
+python -m src.compare_curves "cnn_*_B_lr0.01_*" "cnn_*_B_improved_*" --labels "lr 0.01,lr 0.001" --out report/figures/lr.png
 ```
+
+| CNN variant | Layers | Params | Purpose |
+|---|---|---|---|
+| `baseline` | 2 × (conv 3×3 → ReLU → max-pool) → flatten (9,216) → FC 128 → FC 43; no BN / Dropout | 1,204,715 | simple starting point |
+| `improved` (default) | 3 × [(conv-BN-ReLU) × 2 → max-pool → Dropout] → global average pooling → FC 256 → FC 43 | 331,531 | deeper, BatchNorm, Dropout, GAP (≈4× fewer parameters) |
+
+Select the final CNN by **validation accuracy only**; evaluate the official test set and BelgiumTSC once, after tuning.
 
 ```bash
 # --- MyResNet: architecture & ablations ---

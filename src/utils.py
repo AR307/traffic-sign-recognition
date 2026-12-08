@@ -62,7 +62,8 @@ def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--optimizer", choices=["adam", "sgd"])
     parser.add_argument("--img_size", type=int)
     parser.add_argument("--label_smoothing", type=float)
-    parser.add_argument("--dropout", type=float)
+    parser.add_argument("--cnn_variant", choices=["baseline", "improved"], help="cnn only")
+    parser.add_argument("--dropout", type=float, help="cnn improved only")
     parser.add_argument("--resnet_widths", type=int_list, help="myresnet only, e.g. 32,64,128")
     parser.add_argument("--resnet_blocks", type=int_list, help="myresnet only, e.g. 2,2,2")
     parser.add_argument("--residual", type=str2bool, help="myresnet only: skip connections on/off")
@@ -117,7 +118,8 @@ def experiment_name(cfg: dict) -> str:
 
     Settings at their usual value are left out to keep names short, e.g.
         cnn_img48_adam_lr0.001_bs64
-        cnn_img48_adam_lr0.001_bs64_noaug_ls0.1_baseline
+        cnn_img48_adam_lr0.001_bs64_baseline_B_baseline   (cnn_variant=baseline, tag B_baseline)
+        cnn_img48_adam_lr0.001_bs64_noaug_ls0.1
         myresnet_img48_adam_lr0.001_bs64_w32-64-128_b2-2-2
         myresnet_img48_adam_lr0.001_bs64_w32-64-128_b3-3-3_plain
     Settings not in the name (epochs, grad_clip, val_ratio, ...) are still recorded in
@@ -135,7 +137,10 @@ def experiment_name(cfg: dict) -> str:
         name += f"_mom{cfg['momentum']}"
     if cfg.get("label_smoothing", 0):
         name += f"_ls{cfg['label_smoothing']}"
-    if cfg["model"] == "cnn" and cfg.get("dropout", 0.3) != 0.3:
+    if cfg["model"] == "cnn" and cfg.get("cnn_variant", "improved") == "baseline":
+        name += "_baseline"
+    if (cfg["model"] == "cnn" and cfg.get("cnn_variant", "improved") == "improved"
+            and cfg.get("dropout", 0.3) != 0.3):
         name += f"_do{cfg['dropout']}"
     if cfg.get("seed", 42) != 42:
         name += f"_seed{cfg['seed']}"

@@ -1,0 +1,17 @@
+group,tag,setting,experiment,params,best_val_acc,best_epoch,epochs_run,min_val_loss,final_train_loss,final_val_loss,train_minutes,seed
+architecture,B_baseline,"Baseline CNN: 2 conv layers + flatten + FC, no BN / Dropout / GAP",cnn_img48_adam_lr0.001_bs64_baseline_B_baseline_1208-1706,1204715,0.9613,12,15,0.1634,0.0769,0.1745,5.9,42
+architecture,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
+learning_rate,B_lr0.01,Learning rate 0.01 (10x higher),cnn_img48_adam_lr0.01_bs64_B_lr0.01_1208-1721,331531,0.9805,14,15,0.0731,0.115,0.0809,3.9,42
+learning_rate,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
+learning_rate,B_lr0.0001,Learning rate 0.0001 (10x lower),cnn_img48_adam_lr0.0001_bs64_B_lr0.0001_1208-1725,331531,0.9492,15,15,0.2435,0.1102,0.2593,3.9,42
+optimizer,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
+optimizer,B_sgd,"SGD with momentum 0.9, lr 0.01 (instead of Adam)",cnn_img48_sgd_lr0.01_bs64_B_sgd_1208-1729,331531,0.9829,9,14,0.0611,0.03,0.0721,3.4,42
+batch_size,B_bs32,Batch size 32,cnn_img48_adam_lr0.001_bs32_B_bs32_1208-1733,331531,0.9866,12,15,0.0448,0.0317,0.0525,4.0,42
+batch_size,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
+batch_size,B_bs128,Batch size 128,cnn_img48_adam_lr0.001_bs128_B_bs128_1208-1737,331531,0.9863,14,15,0.0545,0.0178,0.0938,3.6,42
+dropout,B_do0.0,No dropout,cnn_img48_adam_lr0.001_bs64_do0.0_B_do0.0_1208-1741,331531,0.9879,15,15,0.0385,0.0042,0.0385,3.7,42
+dropout,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
+dropout,B_do0.5,Dropout 0.5,cnn_img48_adam_lr0.001_bs64_do0.5_B_do0.5_1208-1745,331531,0.9877,13,15,0.0537,0.0426,0.0552,3.6,42
+regularisation,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
+regularisation,B_wd0.001,Weight decay 0.001 (10x stronger L2),cnn_img48_adam_lr0.001_bs64_wd0.001_B_wd0.001_1208-1748,331531,0.9895,13,15,0.0431,0.0296,0.0889,3.7,42
+regularisation,B_ls0.1,Label smoothing 0.1,cnn_img48_adam_lr0.001_bs64_ls0.1_B_ls0.1_1208-1752,331531,0.9931,15,15,0.7483,0.7467,0.7483,3.7,42

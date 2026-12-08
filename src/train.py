@@ -193,7 +193,9 @@ def train(cfg: dict) -> str:
                    img_size=cfg["img_size"], augment=cfg["augment"],
                    balanced_sampling=cfg["balanced_sampling"],
                    label_smoothing=cfg["label_smoothing"],
-                   dropout=cfg.get("dropout") if cfg["model"] == "cnn" else "",
+                   cnn_variant=cfg.get("cnn_variant", "improved") if cfg["model"] == "cnn" else "",
+                   dropout=(cfg.get("dropout") if cfg["model"] == "cnn"
+                            and cfg.get("cnn_variant", "improved") == "improved" else ""),
                    resnet_widths="-".join(map(str, cfg["resnet_widths"])) if cfg["model"] == "myresnet" else "",
                    resnet_blocks="-".join(map(str, cfg["resnet_blocks"])) if cfg["model"] == "myresnet" else "",
                    residual=cfg.get("residual", True) if cfg["model"] == "myresnet" else "",

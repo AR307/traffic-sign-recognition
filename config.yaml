@@ -18,7 +18,8 @@ num_workers: 2
 
 # ---- model ----
 model: cnn                    # cnn | myresnet
-dropout: 0.3                  # cnn only
+cnn_variant: improved         # cnn only: baseline (2 conv + FC) | improved (3 BN blocks + GAP)
+dropout: 0.3                  # cnn improved only
 
 # ---- myresnet (our own ResNet implementation, src/models/my_resnet.py) ----
 resnet_widths: [32, 64, 128]  # channels of each stage

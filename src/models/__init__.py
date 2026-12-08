@@ -1,10 +1,11 @@
-from src.models.cnn import TrafficSignCNN
+from src.models.cnn import build_cnn
 from src.utils import NUM_CLASSES
 
 
 def build_model(cfg: dict):
     if cfg["model"] == "cnn":
-        return TrafficSignCNN(NUM_CLASSES, cfg.get("dropout", 0.3))
+        return build_cnn(NUM_CLASSES, cfg.get("cnn_variant", "improved"),
+                         cfg.get("dropout", 0.3), cfg.get("img_size", 48))
     if cfg["model"] == "myresnet":
         from src.models.my_resnet import MyResNet
         return MyResNet(NUM_CLASSES,
@@ -18,6 +19,6 @@ def get_gradcam_layer(model, cfg: dict = None):
     """Layer whose activations / gradients Grad-CAM uses.
 
     Every model exposes a `gradcam_layer` property: the output of its last convolutional
-    stage, before global pooling (12x12 for a 48x48 input in both models).
+    stage, before global pooling (12x12 for a 48x48 input in all models).
     """
     return model.gradcam_layer

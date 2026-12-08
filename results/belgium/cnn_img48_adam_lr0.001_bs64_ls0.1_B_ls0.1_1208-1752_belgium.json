@@ -1,0 +1,10 @@
+{
+  "experiment": "cnn_img48_adam_lr0.001_bs64_ls0.1_B_ls0.1_1208-1752",
+  "model": "cnn",
+  "belgium_images": 952,
+  "mapped_classes": 22,
+  "observed_classes": 20,
+  "shared_classes": 20,
+  "test_loss": 0.4485,
+  "test_acc": 0.9275
+}

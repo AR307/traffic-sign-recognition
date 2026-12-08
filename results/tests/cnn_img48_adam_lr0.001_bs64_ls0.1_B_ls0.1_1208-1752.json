@@ -1,0 +1,12 @@
+{
+  "experiment": "cnn_img48_adam_lr0.001_bs64_ls0.1_B_ls0.1_1208-1752",
+  "evaluated": "2026-12-08 18:03",
+  "model": "cnn",
+  "img_size": 48,
+  "test_acc": 0.9869,
+  "top3_acc": 0.9984,
+  "macro_f1": 0.9847,
+  "params": 331531,
+  "ms_per_image": 0.034,
+  "device": "cuda"
+}
