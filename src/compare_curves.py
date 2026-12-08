@@ -30,8 +30,9 @@ def read_history(path: str) -> list:
                 for row in csv.DictReader(f)]
 
 
-def plot_histories(curves: list, out_path: str, title: str = "") -> str:
-    """curves: list of (label, history rows). Saves and returns out_path."""
+def plot_histories(curves: list, out_path: str, title: str = "", log_loss: bool = False) -> str:
+    """curves: list of (label, history rows). Saves and returns out_path.
+    log_loss=True draws the loss on a log scale, so small late changes stay visible."""
     fig, (ax_loss, ax_acc) = plt.subplots(1, 2, figsize=(12, 4.5))
     colours = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     for i, (label, history) in enumerate(curves):
@@ -47,6 +48,9 @@ def plot_histories(curves: list, out_path: str, title: str = "") -> str:
                 ylabel="cross-entropy loss")
     ax_acc.set(title="Accuracy (solid = validation, dashed = training)", xlabel="epoch",
                ylabel="accuracy")
+    if log_loss:
+        ax_loss.set_yscale("log")
+        ax_loss.set_ylabel("cross-entropy loss (log scale)")
     for ax in (ax_loss, ax_acc):
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.grid(alpha=0.3)

@@ -1,17 +1,29 @@
-group,tag,setting,experiment,params,best_val_acc,best_epoch,epochs_run,min_val_loss,final_train_loss,final_val_loss,train_minutes,seed
-architecture,B_baseline,"Baseline CNN: 2 conv layers + flatten + FC, no BN / Dropout / GAP",cnn_img48_adam_lr0.001_bs64_baseline_B_baseline_1208-1706,1204715,0.9613,12,15,0.1634,0.0769,0.1745,5.9,42
-architecture,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
-learning_rate,B_lr0.01,Learning rate 0.01 (10x higher),cnn_img48_adam_lr0.01_bs64_B_lr0.01_1208-1721,331531,0.9805,14,15,0.0731,0.115,0.0809,3.9,42
-learning_rate,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
-learning_rate,B_lr0.0001,Learning rate 0.0001 (10x lower),cnn_img48_adam_lr0.0001_bs64_B_lr0.0001_1208-1725,331531,0.9492,15,15,0.2435,0.1102,0.2593,3.9,42
-optimizer,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
-optimizer,B_sgd,"SGD with momentum 0.9, lr 0.01 (instead of Adam)",cnn_img48_sgd_lr0.01_bs64_B_sgd_1208-1729,331531,0.9829,9,14,0.0611,0.03,0.0721,3.4,42
-batch_size,B_bs32,Batch size 32,cnn_img48_adam_lr0.001_bs32_B_bs32_1208-1733,331531,0.9866,12,15,0.0448,0.0317,0.0525,4.0,42
-batch_size,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
-batch_size,B_bs128,Batch size 128,cnn_img48_adam_lr0.001_bs128_B_bs128_1208-1737,331531,0.9863,14,15,0.0545,0.0178,0.0938,3.6,42
-dropout,B_do0.0,No dropout,cnn_img48_adam_lr0.001_bs64_do0.0_B_do0.0_1208-1741,331531,0.9879,15,15,0.0385,0.0042,0.0385,3.7,42
-dropout,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
-dropout,B_do0.5,Dropout 0.5,cnn_img48_adam_lr0.001_bs64_do0.5_B_do0.5_1208-1745,331531,0.9877,13,15,0.0537,0.0426,0.0552,3.6,42
-regularisation,B_improved,"Improved CNN (reference): 3 BN blocks + Dropout 0.3 + GAP; Adam lr 0.001, bs 64",cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,15,15,0.049,0.0136,0.049,6.6,42
-regularisation,B_wd0.001,Weight decay 0.001 (10x stronger L2),cnn_img48_adam_lr0.001_bs64_wd0.001_B_wd0.001_1208-1748,331531,0.9895,13,15,0.0431,0.0296,0.0889,3.7,42
-regularisation,B_ls0.1,Label smoothing 0.1,cnn_img48_adam_lr0.001_bs64_ls0.1_B_ls0.1_1208-1752,331531,0.9931,15,15,0.7483,0.7467,0.7483,3.7,42
+group,tag,setting,course_topic,experiment,params,best_val_acc,efficiency,best_epoch,epochs_run,min_val_loss,final_train_loss,final_val_loss,train_minutes,seed
+architecture,B_week8,"Week 8 lecture CNN (3 conv, no padding, Flatten + Dense 64)",Week 8 lecture: simple CNN on CIFAR-10,cnn_img48_adam_lr0.001_bs64_baseline_B_week8_1209-0009,321323,0.9764,303.87,13,15,0.1214,0.0549,0.1307,4.4,42
+architecture,B_deep,"Deeper VGG-style: 3 blocks of two 3x3 conv, padding 1, Flatten","Week 7: stacked 3x3 filters, padding, VGG-16",cnn_img48_adam_lr0.001_bs64_do0.0_nobn_flatten_B_deep_1209-0013,1477963,0.9879,66.84,15,15,0.0566,0.0058,0.073,4.4,42
+architecture,B_deep_bn,+ Batch Normalization,"Week 7: Batch Normalization (ResNet blocks, parameter table)",cnn_img48_adam_lr0.001_bs64_do0.0_flatten_B_deep_bn_1209-0018,1478411,0.9902,66.98,12,15,0.0334,0.007,0.0431,4.4,42
+architecture,B_deep_bn_do,+ Dropout 0.3,Week 4: Regularization - Dropout,cnn_img48_adam_lr0.001_bs64_flatten_B_deep_bn_do_1209-0022,1478411,0.9911,67.04,13,15,0.0306,0.0253,0.0449,4.4,42
+architecture,B_improved,+ Global average pooling = Improved CNN (reference),Week 7: architecture comparison (Global Average Pooling),cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,298.43,15,15,0.049,0.0136,0.049,6.6,42
+learning_rate,B_lr0.01,Learning rate 0.01 (10x higher),Lab 5: setting the learning rate,cnn_img48_adam_lr0.01_bs64_B_lr0.01_1208-1721,331531,0.9805,295.75,14,15,0.0731,0.115,0.0809,3.9,42
+learning_rate,B_improved,+ Global average pooling = Improved CNN (reference),Week 7: architecture comparison (Global Average Pooling),cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,298.43,15,15,0.049,0.0136,0.049,6.6,42
+learning_rate,B_lr0.0001,Learning rate 0.0001 (10x lower),Lab 5: setting the learning rate,cnn_img48_adam_lr0.0001_bs64_B_lr0.0001_1208-1725,331531,0.9492,286.31,15,15,0.2435,0.1102,0.2593,3.9,42
+optimizer,B_sgd_nomom,"SGD without momentum, lr 0.01",Lecture 5: gradient descent,cnn_img48_sgd_lr0.01_bs64_mom0.0_B_sgd_nomom_1209-0027,331531,0.8591,259.13,15,15,0.5106,0.469,0.5106,4.3,42
+optimizer,B_sgd,"SGD with momentum 0.9, lr 0.01",Lab 5: momentum term,cnn_img48_sgd_lr0.01_bs64_B_sgd_1208-1729,331531,0.9829,296.47,9,14,0.0611,0.03,0.0721,3.4,42
+optimizer,B_rmsprop,"RMSProp, lr 0.001",Lab 5: adaptive learning rates (RMSProp),cnn_img48_rmsprop_lr0.001_bs64_B_rmsprop_1209-0031,331531,0.9853,297.2,14,15,0.0655,0.0168,0.0771,4.4,42
+optimizer,B_improved,+ Global average pooling = Improved CNN (reference),Week 7: architecture comparison (Global Average Pooling),cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,298.43,15,15,0.049,0.0136,0.049,6.6,42
+batch_size,B_bs32,Batch size 32,Week 6: DataLoader mini-batches,cnn_img48_adam_lr0.001_bs32_B_bs32_1208-1733,331531,0.9866,297.59,12,15,0.0448,0.0317,0.0525,4.0,42
+batch_size,B_improved,+ Global average pooling = Improved CNN (reference),Week 7: architecture comparison (Global Average Pooling),cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,298.43,15,15,0.049,0.0136,0.049,6.6,42
+batch_size,B_bs128,Batch size 128,Week 6: DataLoader mini-batches,cnn_img48_adam_lr0.001_bs128_B_bs128_1208-1737,331531,0.9863,297.5,14,15,0.0545,0.0178,0.0938,3.6,42
+dropout,B_do0.0,No dropout,Week 4: Regularization - Dropout,cnn_img48_adam_lr0.001_bs64_do0.0_B_do0.0_1208-1741,331531,0.9879,297.98,15,15,0.0385,0.0042,0.0385,3.7,42
+dropout,B_improved,+ Global average pooling = Improved CNN (reference),Week 7: architecture comparison (Global Average Pooling),cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,298.43,15,15,0.049,0.0136,0.049,6.6,42
+dropout,B_do0.5,Dropout 0.5,Week 4: Regularization - Dropout,cnn_img48_adam_lr0.001_bs64_do0.5_B_do0.5_1208-1745,331531,0.9877,297.92,13,15,0.0537,0.0426,0.0552,3.6,42
+l2_regularization,B_improved,+ Global average pooling = Improved CNN (reference),Week 7: architecture comparison (Global Average Pooling),cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,298.43,15,15,0.049,0.0136,0.049,6.6,42
+l2_regularization,B_wd0.001,L2 regularization 0.001 (10x stronger),Week 4: Regularization - L2,cnn_img48_adam_lr0.001_bs64_wd0.001_B_wd0.001_1208-1748,331531,0.9895,298.46,13,15,0.0431,0.0296,0.0889,3.7,42
+activation,B_improved,+ Global average pooling = Improved CNN (reference),Week 7: architecture comparison (Global Average Pooling),cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,298.43,15,15,0.049,0.0136,0.049,6.6,42
+activation,B_leaky,Leaky ReLU instead of ReLU,Week 6: activation functions,cnn_img48_adam_lr0.001_bs64_leaky_relu_B_leaky_1209-0036,331531,0.9905,298.77,15,15,0.0396,0.0122,0.0396,4.4,42
+training_strategy,B_improved,+ Global average pooling = Improved CNN (reference),Week 7: architecture comparison (Global Average Pooling),cnn_img48_adam_lr0.001_bs64_B_improved_1208-1712,331531,0.9894,298.43,15,15,0.049,0.0136,0.049,6.6,42
+training_strategy,B_nosched,No learning-rate decay (fixed lr 0.001),Lab 5: setting the learning rate; Week 4: patience,cnn_img48_adam_lr0.001_bs64_nosched_B_nosched_1209-0040,331531,0.9866,297.59,13,15,0.0684,0.0268,0.0904,4.4,42
+training_strategy,B_noclip,No gradient clipping,Week 8 lab: exploding gradients,cnn_img48_adam_lr0.001_bs64_noclip_B_noclip_1209-0045,331531,0.988,298.01,14,15,0.0522,0.012,0.0522,7.0,42
+training_strategy,B_nosched_noclip,No lr decay and no gradient clipping,Lab 5; Week 8 lab,cnn_img48_adam_lr0.001_bs64_nosched_noclip_B_nosched_noclip_1209-0052,331531,0.9833,296.59,14,15,0.0584,0.0285,0.0785,6.3,42
+finetune,B_deep_bn_do,Best run before fine-tuning,,cnn_img48_adam_lr0.001_bs64_flatten_B_deep_bn_do_1209-0022,1478411,0.9911,67.04,13,15,0.0306,0.0253,0.0449,4.4,42
+finetune,B_finetune,"Fine-tuned (lr 0.0001, 5 more epochs)",Lab 5: setting the learning rate,cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158,1478411,0.9916,67.07,2,5,0.0205,0.0071,0.032,2.8,42

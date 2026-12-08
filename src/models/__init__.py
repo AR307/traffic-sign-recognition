@@ -5,7 +5,9 @@ from src.utils import NUM_CLASSES
 def build_model(cfg: dict):
     if cfg["model"] == "cnn":
         return build_cnn(NUM_CLASSES, cfg.get("cnn_variant", "improved"),
-                         cfg.get("dropout", 0.3), cfg.get("img_size", 48))
+                         cfg.get("dropout", 0.3), cfg.get("img_size", 48),
+                         bn=cfg.get("cnn_bn", True), head=cfg.get("cnn_head", "gap"),
+                         activation=cfg.get("cnn_activation", "relu"))
     if cfg["model"] == "myresnet":
         from src.models.my_resnet import MyResNet
         return MyResNet(NUM_CLASSES,

@@ -50,7 +50,7 @@ Grad-CAM heat-maps show which part of the image the model looked at.
   config.yaml        all hyper-parameters
   download_data.py   downloads the GTSRB dataset
   src/dataset.py     data loading, track-based split, augmentation, sampling
-  src/models/        cnn.py (baseline + improved CNN), my_resnet.py (our ResNet)
+  src/models/        cnn.py (Week 8 baseline + improved CNN), my_resnet.py (our ResNet)
   src/train.py       training loop, loss curves, experiment log
   src/evaluate.py    test accuracy, classification report, confusion matrix
   src/gradcam.py     Grad-CAM visualisation
@@ -63,7 +63,9 @@ Grad-CAM heat-maps show which part of the image the model looked at.
 5. RUNNING EXPERIMENTS (hyper-parameter tuning)
 -----------------------------------------------
   python -m src.cnn_experiments --run      (all CNN tuning runs)
+  python -m src.cnn_experiments --finetune (fine-tune the best CNN)
   python -m src.cnn_experiments --report   (summary table + figures)
+  python -m src.cnn_layers                 (layer sizes and parameters)
   python -m src.train --cnn_variant baseline
   python -m src.train --lr 0.01
   python -m src.train --augment false --tag noaug

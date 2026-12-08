@@ -59,11 +59,16 @@ def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--momentum", type=float, help="sgd only")
     parser.add_argument("--grad_clip", type=float)
     parser.add_argument("--early_stop_patience", type=int)
-    parser.add_argument("--optimizer", choices=["adam", "sgd"])
+    parser.add_argument("--optimizer", choices=["adam", "sgd", "rmsprop"])
+    parser.add_argument("--lr_scheduler", choices=["plateau", "none"])
+    parser.add_argument("--init_from", help="start from the weights of this checkpoint (fine-tuning)")
     parser.add_argument("--img_size", type=int)
     parser.add_argument("--label_smoothing", type=float)
     parser.add_argument("--cnn_variant", choices=["baseline", "improved"], help="cnn only")
     parser.add_argument("--dropout", type=float, help="cnn improved only")
+    parser.add_argument("--cnn_bn", type=str2bool, help="cnn improved only: BatchNorm on/off")
+    parser.add_argument("--cnn_head", choices=["gap", "flatten"], help="cnn improved only")
+    parser.add_argument("--cnn_activation", choices=["relu", "leaky_relu"], help="cnn improved only")
     parser.add_argument("--resnet_widths", type=int_list, help="myresnet only, e.g. 32,64,128")
     parser.add_argument("--resnet_blocks", type=int_list, help="myresnet only, e.g. 2,2,2")
     parser.add_argument("--residual", type=str2bool, help="myresnet only: skip connections on/off")
@@ -118,7 +123,8 @@ def experiment_name(cfg: dict) -> str:
 
     Settings at their usual value are left out to keep names short, e.g.
         cnn_img48_adam_lr0.001_bs64
-        cnn_img48_adam_lr0.001_bs64_baseline_B_baseline   (cnn_variant=baseline, tag B_baseline)
+        cnn_img48_adam_lr0.001_bs64_baseline_B_week8   (cnn_variant=baseline, tag B_week8)
+        cnn_img48_adam_lr0.001_bs64_do0.0_nobn_flatten  (improved CNN without BN/Dropout/GAP)
         cnn_img48_adam_lr0.001_bs64_noaug_ls0.1
         myresnet_img48_adam_lr0.001_bs64_w32-64-128_b2-2-2
         myresnet_img48_adam_lr0.001_bs64_w32-64-128_b3-3-3_plain
@@ -139,9 +145,21 @@ def experiment_name(cfg: dict) -> str:
         name += f"_ls{cfg['label_smoothing']}"
     if cfg["model"] == "cnn" and cfg.get("cnn_variant", "improved") == "baseline":
         name += "_baseline"
-    if (cfg["model"] == "cnn" and cfg.get("cnn_variant", "improved") == "improved"
-            and cfg.get("dropout", 0.3) != 0.3):
-        name += f"_do{cfg['dropout']}"
+    if cfg["model"] == "cnn" and cfg.get("cnn_variant", "improved") == "improved":
+        if cfg.get("dropout", 0.3) != 0.3:
+            name += f"_do{cfg['dropout']}"
+        if not cfg.get("cnn_bn", True):
+            name += "_nobn"
+        if cfg.get("cnn_head", "gap") != "gap":
+            name += f"_{cfg['cnn_head']}"
+        if cfg.get("cnn_activation", "relu") != "relu":
+            name += f"_{cfg['cnn_activation']}"
+    if cfg.get("lr_scheduler", "plateau") != "plateau":
+        name += "_nosched"
+    if cfg.get("grad_clip", 5.0) != 5.0:
+        name += "_noclip" if not cfg["grad_clip"] else f"_clip{cfg['grad_clip']}"
+    if cfg.get("init_from"):
+        name += "_ft"
     if cfg.get("seed", 42) != 42:
         name += f"_seed{cfg['seed']}"
     if cfg["model"] == "myresnet":

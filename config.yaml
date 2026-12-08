@@ -18,8 +18,11 @@ num_workers: 2
 
 # ---- model ----
 model: cnn                    # cnn | myresnet
-cnn_variant: improved         # cnn only: baseline (2 conv + FC) | improved (3 BN blocks + GAP)
-dropout: 0.3                  # cnn improved only
+cnn_variant: improved         # cnn only: baseline (Week 8 lecture CNN) | improved (VGG-style, below)
+dropout: 0.3                  # cnn improved only (Week 4: Dropout)
+cnn_bn: true                  # cnn improved only: Batch Normalization after every conv (Week 7)
+cnn_head: gap                 # cnn improved only: gap (global average pooling) | flatten (Week 7)
+cnn_activation: relu          # cnn improved only: relu | leaky_relu (Week 6)
 
 # ---- myresnet (our own ResNet implementation, src/models/my_resnet.py) ----
 resnet_widths: [32, 64, 128]  # channels of each stage
@@ -29,13 +32,14 @@ residual: true                # false = same network WITHOUT skip connections (a
 # ---- optimisation ----
 epochs: 15
 batch_size: 64
-optimizer: adam               # adam | sgd
+optimizer: adam               # adam | sgd | rmsprop  (Lab 5)
 lr: 0.001
 weight_decay: 0.0001          # L2 regularisation
 momentum: 0.9                 # sgd only
 label_smoothing: 0.0
-grad_clip: 5.0                # max gradient norm (0 = disabled)
-early_stop_patience: 5
+grad_clip: 5.0                # max gradient norm (0 = disabled); limits exploding gradients
+lr_scheduler: plateau         # plateau = halve lr when val loss has not improved for 2 epochs | none
+early_stop_patience: 5        # Week 4: Early stopping (stop when validation stops improving)
 amp: true                     # mixed precision on GPU (faster, less memory); ignored on CPU
 
 # ---- output ----

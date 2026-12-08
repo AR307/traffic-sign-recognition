@@ -80,7 +80,7 @@ traffic-sign-recognition/
 │   ├── dataset.py       # CSV parsing, track-based split, ROI crop, augmentation, balanced sampler
 │   ├── models/
 │   │   ├── __init__.py  # build_model(cfg) factory
-│   │   ├── cnn.py       # BaselineCNN + TrafficSignCNN (improved), from scratch
+│   │   ├── cnn.py       # CourseBaselineCNN (Week 8) + TrafficSignCNN (improved), from scratch
 │   │   └── my_resnet.py # MyResNet: our own ResNet (BasicBlock + MyResNet)
 │   ├── train.py         # training loop, grad clipping/monitoring, early stopping, experiment log
 │   ├── evaluate.py      # test accuracy, per-class report, confusion matrix, error examples
@@ -89,6 +89,9 @@ traffic-sign-recognition/
 │   ├── summary.py       # per-run JSON records -> experiments.csv / test_results.csv
 │   ├── cnn_experiments.py # CNN baseline/improved + tuning plan, runner, summary table & figures
 │   ├── compare_curves.py  # overlay loss / accuracy curves of several runs
+│   ├── cnn_layers.py      # layer table: output sizes + parameters with the course formulas
+│   ├── cnn_gradients.py   # gradient norm reaching each layer (back-propagation)
+│   ├── cnn_visualize.py   # learned filters + feature maps (conv -> ReLU -> max-pooling)
 │   └── utils.py         # config, seeding, device, experiment names, CLI flags
 ├── tests/test_smoke.py  # end-to-end smoke tests on a fake mini-GTSRB (pytest -q)
 ├── .github/             # CI workflow, PR template, issue templates
@@ -186,28 +189,43 @@ pytest -q                                                     # smoke tests (no 
 ```
 
 ```bash
-# --- CNN: Baseline vs Improved + hyper-parameter tuning (one setting changed per run) ---
-python -m src.cnn_experiments --list                 # plan: 11 runs in 6 groups (+ optional data group)
+# --- CNN (Role B): course-based experiments, one setting changed per run ---
+python -m src.cnn_experiments --list                 # plan: 19 runs in 8 groups, with the course topic of each
 python -m src.cnn_experiments --run --dry_run        # print the commands only
-python -m src.cnn_experiments --run                  # run all missing runs (~5 min each on a laptop GPU)
-python -m src.cnn_experiments --run --groups learning_rate,dropout
-python -m src.cnn_experiments --run --seeds 1,2 --groups architecture   # repeat with other seeds
+python -m src.cnn_experiments --run --deterministic false   # run all missing runs (~6 min each)
+python -m src.cnn_experiments --finetune --deterministic false   # stage 2: fine-tune the best run, lr 0.0001
 python -m src.cnn_experiments --report               # results/cnn_tuning_summary.csv + report/figures/cnn_<group>.png
 
-# single runs, if needed
-python -m src.train --cnn_variant baseline --tag B_baseline
-python -m src.train --lr 0.01 --tag B_lr0.01
+# analysis for the report (task 3: gradient, slicing; task 6: explain each layer)
+python -m src.cnn_layers                             # layer table: output sizes + parameters (course formulas)
+python -m src.cnn_gradients                          # gradient reaching each layer (loss.backward(), .grad)
+python -m src.cnn_visualize --weights weights/<final>.pt   # first-layer filters + conv -> ReLU -> pool maps
 
 # overlay any runs' loss / accuracy curves in one figure
 python -m src.compare_curves "cnn_*_B_lr0.01_*" "cnn_*_B_improved_*" --labels "lr 0.01,lr 0.001" --out report/figures/lr.png
 ```
 
-| CNN variant | Layers | Params | Purpose |
-|---|---|---|---|
-| `baseline` | 2 × (conv 3×3 → ReLU → max-pool) → flatten (9,216) → FC 128 → FC 43; no BN / Dropout | 1,204,715 | simple starting point |
-| `improved` (default) | 3 × [(conv-BN-ReLU) × 2 → max-pool → Dropout] → global average pooling → FC 256 → FC 43 | 331,531 | deeper, BatchNorm, Dropout, GAP (≈4× fewer parameters) |
+| Group | Runs (compared with the reference `B_improved`) | Course topic |
+|---|---|---|
+| architecture | Week 8 CNN → deeper VGG-style (3×3 stacks, padding) → + BatchNorm → + Dropout → + global average pooling (= improved) | Week 8 lecture; Week 7 (VGG-16, 3×3 filters, BN, GAP); Week 4 (Dropout) |
+| learning_rate | 0.01 / 0.001 / 0.0001 | Lab 5 |
+| optimizer | SGD without momentum, SGD + momentum, RMSProp, Adam | Lecture 5, Lab 5 |
+| batch_size | 32 / 64 / 128 | Week 6 |
+| dropout | 0 / 0.3 / 0.5 | Week 4 |
+| l2_regularization | 1e-4 / 1e-3 | Week 4 |
+| activation | ReLU / Leaky ReLU | Week 6 |
+| training_strategy | lr decay + gradient clipping on (ours) / no lr decay / no clipping / neither | Lab 5; Week 8 lab |
+| finetune | best run → 5 more epochs at lr 0.0001 | Lab 5 (task 1: fine tune and reduce loss) |
 
-Select the final CNN by **validation accuracy only**; evaluate the official test set and BelgiumTSC once, after tuning.
+| CNN | Layers | Params |
+|---|---|---|
+| `baseline` | Week 8 lecture CNN: Conv 32 → pool → Conv 64 → pool → Conv 64 → Flatten (4,096) → Dense 64 → Dense 43 (3×3, no padding) | 321,323 |
+| `improved` (default) | 3 × [(conv 3×3, pad 1 → BN → ReLU) × 2 → max-pool → Dropout] → global average pooling → Dense 256 → Dense 43 | 331,531 |
+
+Options of the improved CNN: `--cnn_bn true|false`, `--cnn_head gap|flatten`, `--dropout`, `--cnn_activation relu|leaky_relu`.
+Training options: `--optimizer adam|sgd|rmsprop`, `--lr_scheduler plateau|none`, `--grad_clip 0` (off), `--init_from <checkpoint>` (fine-tuning).
+
+Select the final CNN by **validation accuracy only** (`--report` prints it); evaluate the official test set and BelgiumTSC once, after tuning.
 
 ```bash
 # --- MyResNet: architecture & ablations ---
