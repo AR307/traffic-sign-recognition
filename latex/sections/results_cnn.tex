@@ -1,0 +1,143 @@
+% =============================================================================
+%  results_cnn.tex  -  Results and Analysis: CNN (Member B)
+%  Use inside \section{Results and Analysis} of main.tex:
+%      \input{sections/results_cnn.tex}
+%  Numbers: results/cnn_tuning_summary.csv, results/experiments.csv,
+%  results/*_history.csv, results/test_results.csv, test and Belgium reports.
+% =============================================================================
+
+\subsection{CNN results}
+\label{sec:res-cnn}
+
+Unless stated otherwise, the numbers below are the best validation accuracy of one run
+with seed 42 on the 7,830-image validation split.
+
+\subsubsection{From the baseline to the final architecture}
+\label{sec:res-cnn-arch}
+
+\begin{table}[H]
+    \centering
+    \caption{Adding one component at a time (validation set).}
+    \label{tab:cnn-arch-results}
+    \begin{adjustbox}{max width=\textwidth}
+    \begin{tabular}{lrrrr}
+        \toprule
+        Model & Val. acc. & Min. val. loss & Val. acc. after epoch 1 & Parameters \\
+        \midrule
+        Baseline CNN                   & 97.64\% & 0.1214 & 71.99\% & 321,323 \\
+        + deeper VGG-style blocks      & 98.79\% & 0.0566 & 72.95\% & 1,477,963 \\
+        + Batch Normalisation          & 99.02\% & 0.0334 & 95.42\% & 1,478,411 \\
+        + Dropout 0.3                  & 99.11\% & 0.0306 & 82.63\% & 1,478,411 \\
+        GAP head instead of Flatten    & 98.94\% & 0.0490 & 52.46\% & 331,531 \\
+        \bottomrule
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+Going deeper gave the largest gain. The validation error fell from 2.36\% to 1.21\%.
+BN changed the final accuracy only a little, but the network learned much faster with
+it: after one epoch it reached 95.42\%, compared with 72.95\% without BN. Dropout gave
+the best accuracy and the lowest validation loss. The GAP head used 4.5 times fewer
+parameters but was 0.17 points less accurate. Flatten was more accurate, so we kept it.
+
+\Cref{fig:cnn-gradients} shows why BN helps. In the deeper network without BN, the
+gradient at the first layer is about 15 times smaller than at the output layer (0.0016
+against 0.0235). The early filters therefore learn slowly. This is the vanishing
+gradient problem \citep{glorot2010understanding}. With BN, all layers get gradients of
+a similar size (first/last ratio 0.89).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\textwidth]{figure/cnn/cnn_gradients.png}
+    \caption{Gradient norm per layer at initialisation (log scale).}
+    \label{fig:cnn-gradients}
+\end{figure}
+
+\subsubsection{Hyper-parameter tuning}
+\label{sec:res-cnn-tuning}
+
+\Cref{tab:cnn-tuning} and \Cref{fig:cnn-tuning} show the tuning runs. The reference
+model reached 98.94\%.
+
+\begin{table}[H]
+    \centering
+    \caption{One setting changed per run (reference: Adam, lr $10^{-3}$, batch 64,
+             dropout 0.3, L2 $10^{-4}$, ReLU; 98.94\%).}
+    \label{tab:cnn-tuning}
+    \begin{adjustbox}{max width=\textwidth}
+    \begin{tabular}{llr@{\hspace{2.5em}}llr}
+        \toprule
+        Group & Setting & Val. acc. & Group & Setting & Val. acc. \\
+        \midrule
+        Learning rate & $10^{-2}$ & 98.05\% & Batch size & 32  & 98.66\% \\
+                      & $10^{-4}$ & 94.92\% &            & 128 & 98.63\% \\
+        Optimiser     & SGD, no momentum & 85.91\% & Dropout & 0.0 & 98.79\% \\
+                      & SGD, momentum 0.9 & 98.29\% &        & 0.5 & 98.77\% \\
+                      & RMSProp & 98.53\% & L2 & $10^{-3}$ & 98.95\% \\
+                      &         &         & Activation & Leaky ReLU & 99.05\% \\
+        \bottomrule
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figure/cnn/cnn_tuning_grid.png}
+    \caption{Validation accuracy per epoch for each tuning group.}
+    \label{fig:cnn-tuning}
+\end{figure}
+
+The learning rate and the optimiser made the biggest difference. With a learning rate
+of $10^{-2}$, training accuracy stayed below 16\% for the first two epochs, and the
+best result came after the scheduler lowered the rate at epoch 13. With $10^{-4}$, the
+accuracy was still rising after 15 epochs. Plain SGD reached only 85.91\%. Adding
+momentum raised it to 98.29\% \citep{sutskever2013importance}, and Adam did best.
+
+In the other groups, no setting changed the accuracy by more than 0.31 points. Running
+the same model with a different seed changes it by about 0.3 points, so we kept the
+default values. Dropout still helped the loss: without it, the final training loss was
+0.004 and the validation loss was about nine times higher.
+
+We also turned off learning-rate decay and gradient clipping, one at a time and
+together, and ran each case with three seeds. Keeping both gave the best mean accuracy
+(98.74 $\pm$ 0.31\%, against 98.53\%, 98.53\% and 98.62\%) and the lowest mean
+validation loss. The gain is small. Without clipping, the results varied the most
+(SD 0.65).
+
+\subsubsection{Fine-tuning and test results}
+\label{sec:res-cnn-final}
+
+The best run (Flatten head with BN and dropout, 99.11\%) was fine-tuned with a
+learning rate of $10^{-4}$. After two epochs the validation loss fell from 0.0306 to
+0.0205, a drop of 33\%, and the accuracy rose to 99.16\%. The validation loss went up
+again in later epochs, so the epoch-2 weights became the final model.
+
+\begin{table}[H]
+    \centering
+    \caption{Test results of the final CNN and our ResNet-32.}
+    \label{tab:cnn-test}
+    \begin{tabular}{lcc}
+        \toprule
+        Metric & Final CNN & ResNet-32 \\
+        \midrule
+        GTSRB test accuracy (12,630 images) & 99.33\% & 99.11\% \\
+        Macro-averaged F1                   & 0.9912  & 0.9872 \\
+        Parameters                          & 1,478,411 & 1,864,779 \\
+        Inference time per image            & 0.076 ms & 0.797 ms \\
+        BelgiumTSC accuracy (952 images)    & 88.13\% & 92.44\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+On the test set the CNN reached 99.33\% (\Cref{tab:cnn-test}), close to its validation
+accuracy. Every class has an F1 score above 0.95. Most of the roughly 85 errors are
+between similar signs, such as 60 and 80\,km/h (13 images), or triangular warning signs
+whose symbols are only a few pixels wide at $48\times48$. Many of the wrongly
+classified images are also blurred, dark or over-exposed.
+
+On Belgian signs \citep{mathias2013traffic} the CNN reached 88.13\%, 4.3 points below
+the ResNet. Signs defined by shape and colour transferred well (Stop 44/45, Yield
+156/163). Signs with detailed symbols did not (Bicycles crossing 1/12, Children crossing
+62/90), likely because Belgium draws these symbols differently. Our Flatten head may
+also play a part. Its 1.18 million weights can learn where details appear on German
+signs, while the ResNet uses GAP and averages that position information away.

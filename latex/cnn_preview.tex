@@ -1,0 +1,25 @@
+% =============================================================================
+%  cnn_preview.tex — stand-alone preview of the CNN parts only (Member B).
+%  Compile with XeLaTeX:  latexmk -xelatex cnn_preview.tex
+%  In the final report, \input the two section files inside main.tex instead.
+%  Section numbers 5 and 6 match the required report structure
+%  (1 Abstract ... 5 Implementation, 6 Results and Analysis).
+% =============================================================================
+\documentclass{xmum_asg}
+\begin{document}
+\pagestyle{fancy}
+\fancyfoot[C]{Page \thepage\ of \pageref{LastMainPage}}
+
+\setcounter{section}{4}
+\section{Implementation}
+\textit{[Shared parts — development environment, data pipeline — and the ResNet part are
+written by other members and go here.]}
+\input{sections/implementation_cnn.tex}
+
+\section{Results and Analysis}
+\input{sections/results_cnn.tex}
+\textit{[ResNet results and the overall model comparison follow here.]}
+
+\bibliography{refs_cnn}
+\label{LastMainPage}
+\end{document}
