@@ -7,11 +7,16 @@
 ------------------------
 The program recognises 43 classes of German traffic signs from an image.
 Two models, both built and trained from scratch by the team:
-  * cnn       - a convolutional neural network built from scratch
-  * myresnet  - our own ResNet implementation, trained from scratch
+  * cnn       - our own CNN (1.48 M parameters)
+  * myresnet  - our own ResNet-32 implementation (1.86 M parameters)
 You can train the models, evaluate them on the official test set, and
 classify your own images through a simple GUI or the command line.
 Grad-CAM heat-maps show which part of the image the model looked at.
+
+Final results (official GTSRB test set, 12,630 images, evaluated once):
+  Model       Test accuracy   Macro-F1   BelgiumTSC (952 images)
+  cnn         99.33%          0.9912     88.13%
+  myresnet    99.11%          0.9872     92.44%
 
 2. REQUIREMENTS
 ---------------
@@ -28,12 +33,16 @@ Grad-CAM heat-maps show which part of the image the model looked at.
             pip install -r requirements.txt
   Step 2  Download the dataset (about 350 MB, saved in data/)
             python main.py --download
-  Step 3  Train a model (or put the provided weights file in weights/)
-            python main.py --train                 (custom CNN, 48x48 input)
-            python main.py --train --model myresnet   (our ResNet, 48x48 input)
-          The best model of each type is kept as weights/best_cnn.pt and
-          weights/best_myresnet.pt (only replaced when a new run is better
-          on the same validation split).
+  Step 3  Get the trained models
+          Download our final weights and put them in the weights/ folder:
+            weights/best_cnn.pt        (final CNN)
+            weights/best_myresnet.pt   (final ResNet-32)
+          Download link: [TODO: add OneDrive / XMU Drive link]
+          Or train new models yourself (a GPU is recommended):
+            python main.py --train                    (CNN, 48x48 input)
+            python main.py --train --model myresnet   (ResNet, 48x48 input)
+          A new run only replaces weights/best_<model>.pt when it is better
+          on the same validation split.
   Step 4  Use the program
             python main.py                         (opens the GUI)
             python main.py --image my_sign.png     (prediction in terminal)
@@ -50,13 +59,16 @@ Grad-CAM heat-maps show which part of the image the model looked at.
   config.yaml        all hyper-parameters
   download_data.py   downloads the GTSRB dataset
   src/dataset.py     data loading, track-based split, augmentation, sampling
-  src/models/        cnn.py (Week 8 baseline + improved CNN), my_resnet.py (our ResNet)
+  src/models/        cnn.py (baseline + improved CNN), my_resnet.py (our ResNet)
   src/train.py       training loop, loss curves, experiment log
   src/evaluate.py    test accuracy, classification report, confusion matrix
   src/gradcam.py     Grad-CAM visualisation
   src/eda.py         dataset statistics and figures for the report
   src/summary.py     builds the result tables from results/runs/*.json
-  tests/             smoke tests (run: pytest -q)
+  src/cnn_*.py       CNN experiments, layer table, gradient analysis, feature maps
+  src/belgium_eval.py  evaluation on the BelgiumTSC test set
+  class_mapping.csv  BelgiumTSC -> GTSRB class mapping
+  tests/             automated tests (run: pytest -q)
   results/           experiment logs and figures
   weights/           trained model files
 
@@ -82,26 +94,11 @@ German Traffic Sign Recognition Benchmark (GTSRB)
 https://sid.erda.dk/public/archives/daaeac0d7ce1152aea9b61d9f1e19370/published-archive.html
 J. Stallkamp et al., Neural Networks 32, pp. 323-332, 2012.
 
-7. ROLE A DATA INTERFACES AND BELGIUM TESTING
--------------------------------------------
-GTSRB: src.dataset.build_dataloaders(cfg, with_test=True) returns train,
-validation and test loaders; test is None if the test-label CSV is missing.
-Images: float32 [N,3,48,48] by default. Labels: GTSRB integers 0-42.
-Use the same seed and track split for CNN and MyResNet comparisons.
-
-Audit BelgiumTSC (downloads the official archive when needed):
-  python -m src.belgium_eval --audit_only
-Evaluate only a frozen checkpoint after validation-based model selection:
+7. EXTRA TEST SET: BELGIUMTSC
+-----------------------------
+The final models were also tested once on Belgian traffic signs
+(20 classes shared with GTSRB, 952 images; mapping in class_mapping.csv).
+  python -m src.belgium_eval --weights weights/best_cnn.pt
   python -m src.belgium_eval --weights weights/best_myresnet.pt
-Generate both datasets' class counts, sample grids and data workflow:
-  python -m src.data_analysis --belgium_dir data/BelgiumTSC/Testing
-Outputs are under report/role_a/; older team figures are preserved.
-
-Mapping review: class_mapping.csv (checked against code by tests).
-22 mappings, 20 represented test classes, 952 unique evaluation images.
-The C23 truck-sign correspondence is approximate: national rules differ.
-All 43 output classes remain eligible; no Belgian training or tuning.
-Normalization constants are legacy values, retained for existing models.
-Measured train-only ROI statistics differ; see report/role_a/review_notes.txt.
-That file contains review material, not a submission-ready coursework report.
-Official Belgian release: https://btsd.ethz.ch/shareddata/
+The Belgian archive is downloaded automatically when needed.
+Official release: https://btsd.ethz.ch/shareddata/

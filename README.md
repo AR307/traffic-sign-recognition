@@ -6,8 +6,8 @@ Classify the 43 classes of the German Traffic Sign Recognition Benchmark (GTSRB)
 
 | Model | Description |
 |-------|-------------|
-| `cnn` | Custom CNN built from scratch (3 conv blocks + BatchNorm + Dropout, ~0.3 M params) — baseline |
-| `myresnet` | Our own ResNet implementation (residual blocks written from the paper, CIFAR-style stem for 48×48 images), trained from scratch — main model |
+| `cnn` | Our own CNN: starts from the Week 8 lecture CNN and is improved step by step (VGG-style 3×3 blocks, BatchNorm, Dropout). Final model: 1.48 M params |
+| `myresnet` | Our own ResNet implementation (residual blocks written from the paper, CIFAR-style stem for 48×48 images). Final model: ResNet-32, 1.86 M params |
 
 The program can train both models, evaluate them on the official test set, and classify your own images from a simple GUI or the command line.
 
@@ -17,6 +17,7 @@ The program can train both models, evaluate them on the official test set, and c
 
 ## Contents
 
+- [Final results](#final-results)
 - [Quick start](#quick-start)
 - [Project structure](#project-structure)
 - [Key design decisions](#key-design-decisions)
@@ -25,6 +26,21 @@ The program can train both models, evaluate them on the official test set, and c
 - [Team workflow (PR process)](#team-workflow-pr-process)
 - [Timeline](#timeline)
 - [References](#references)
+
+---
+
+## Final results
+
+Models were selected on the validation split only; the official GTSRB test set (12,630 images) and the BelgiumTSC set (952 images, 20 shared classes) were each evaluated once on the final models.
+
+| Model | Experiment | Params | Test acc. | Top-3 acc. | Macro-F1 | BelgiumTSC acc. | ms / image |
+|---|---|---|---|---|---|---|---|
+| CNN (fine-tuned) | `cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158` | 1,478,411 | 99.33% | 99.88% | 0.9912 | 88.13% | 0.076 |
+| ResNet-32 | `myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110` | 1,864,779 | 99.11% | 99.78% | 0.9872 | 92.44% | 0.797 |
+
+Full reports: `results/<experiment>_test_report.txt`, `results/<experiment>_belgium_report.txt`; all CNN tuning runs: `results/cnn_tuning_summary.csv`.
+
+**Weights used by `main.py`:** `weights/best_cnn.pt` (copy of `weights/cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158.pt`) and `weights/best_myresnet.pt` (copy of `weights/myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110.pt`). Weight files are not in git. **TODO (C): add the download link for both files here.**
 
 ---
 
@@ -93,7 +109,11 @@ traffic-sign-recognition/
 │   ├── cnn_gradients.py   # gradient norm reaching each layer (back-propagation)
 │   ├── cnn_visualize.py   # learned filters + feature maps (conv -> ReLU -> max-pooling)
 │   └── utils.py         # config, seeding, device, experiment names, CLI flags
-├── tests/test_smoke.py  # end-to-end smoke tests on a fake mini-GTSRB (pytest -q)
+├── src/belgium_eval.py  # BelgiumTSC external test set: download, class mapping, evaluation
+├── src/data_analysis.py # class counts, sample grids, data workflow figure (report/role_a/)
+├── class_mapping.csv    # BelgiumTSC -> GTSRB class mapping (checked by the tests)
+├── tests/               # pytest: test_smoke.py, test_cnn.py, test_data_pipeline.py (pytest -q)
+├── latex/               # report source (XMUM LaTeX template, compile with XeLaTeX)
 ├── .github/             # CI workflow, PR template, issue templates
 ├── data/                # dataset (git-ignored)
 ├── weights/             # checkpoints (git-ignored): <experiment>.pt, best_cnn.pt, best_myresnet.pt
@@ -167,7 +187,7 @@ Sources: [official BelgiumTS release](https://btsd.ethz.ch/shareddata/),
 | **Official test set used only once** | All tuning is done on the validation split; `evaluate.py` is run on the final models only, so the reported test accuracy is unbiased. | `src/evaluate.py` |
 | **ROI crop** | The annotation CSV gives the sign's bounding box; cropping removes background clutter. | `crop_roi` in `config.yaml` |
 | **No horizontal flip** | Flipping changes meaning ("turn left" ↔ "turn right", "keep left" ↔ "keep right"). Augmentation = small rotation, translation/scale, colour jitter. | `build_transforms` |
-| **Class imbalance** (~210 → ~2250 images per class) | `WeightedRandomSampler` with weight = 1 / class frequency; label smoothing available as an experiment. | `make_balanced_sampler` |
+| **Class imbalance** (~210 → ~2250 images per class) | `WeightedRandomSampler` with weight = 1 / class frequency. | `make_balanced_sampler` |
 | **Normalisation** | Legacy constants retained for checkpoint compatibility; original provenance unrecorded. Train-only measured statistics differ; see Role A notes above. | `normalize` |
 | **Input size & ResNet stem** | 48×48 for both models (signs are small, 15–250 px). The original ImageNet ResNet stem (7×7 stride-2 conv + max-pool) would shrink the last feature map to 2×2, so MyResNet uses a CIFAR-style 3×3 stride-1 stem (He et al., Sec. 4.2): 48 → 24 → 12. | `img_size`, `src/models/my_resnet.py` |
 | **Training stability & reproducibility** | Mixed-precision (AMP) training on GPU with gradient scaling; gradient-norm clipping on the unscaled gradients (and logging), `ReduceLROnPlateau`, early stopping on val accuracy; fixed seed for Python/NumPy/torch, DataLoader generator & workers, cuDNN deterministic mode; python/torch/device logged per run. | `src/train.py`, `src/utils.py` |
@@ -266,11 +286,11 @@ python -m src.gradcam --weights weights/best_myresnet.pt --image path/to/sign.pp
 
 | Role | Member | Responsibility |
 |------|--------|----------------|
-| A — Lead | @tao3693 | repo maintenance, code review & merging, progress reports, report integration |
-| B — Data | TBD | dataset, EDA, data pipeline |
-| C — CNN | TBD | custom CNN, baseline, hyper-parameter experiments |
-| D — ResNet | TBD | own ResNet implementation (`my_resnet.py`), depth & residual ablations |
-| E — Evaluation | TBD | literature review, metrics, confusion matrix, error analysis, Grad-CAM |
+| A — Data | Lin Jiaye | GTSRB download, EDA, train/validation/test split, preprocessing, Dataset/DataLoader; `main.py`, `README.txt`, final zip; report: Dataset, preprocessing |
+| B — CNN | Tao Ouwen (@tao3693) | own CNN, training loop, hyper-parameter tuning, fine-tuning; repository maintenance and PR review; report: Implementation and Results of the CNN |
+| C — ResNet | Zheng Minghao | own ResNet (`my_resnet.py`), depth and residual ablations, demo; report: ResNet part |
+| D — Evaluation | Du Zhixuan | evaluation scripts, metrics, confusion matrix, model comparison, BelgiumTSC test; report: Results and analysis, Conclusion |
+| E — Report | Pan Ziliang | Introduction, Literature review, References, Abstract, cover page, contribution table, report integration and formatting |
 
 **Rules**
 
@@ -282,12 +302,12 @@ python -m src.gradcam --weights weights/best_myresnet.pt --image path/to/sign.pp
    ```
 3. Commit small, with clear messages (`Add track-based split stats to eda.py`).
 4. Open a Pull Request into `main` (the PR template asks for `Closes #<issue>`, results and a checklist) and attach curves / screenshots.
-5. **At least one other member reviews** before merging; the lead merges (squash merge). Track progress on the **Projects** board.
+5. **At least one other member reviews** before merging; the repository owner (@tao3693) merges (squash merge). Track progress on the **Projects** board.
 6. **CI must be green**: GitHub Actions runs `pytest -q` on every PR. Run it locally before pushing.
 7. **Do not commit** the dataset, `*.pt` weights or zip files (already in `.gitignore`). Share weights via the group drive; commit only small result files (`results/runs/*.json`, `results/tests/*.json`, `*_config.yaml`, `*_history.csv`, `.png`, `.txt`). `experiments.csv` / `test_results.csv` are generated — don't commit them.
 8. Change hyper-parameters through CLI flags or `config.yaml` in your PR — never hard-code them.
 9. Mention every experiment you want in the report by its **experiment name** in your PR (its `results/runs/<name>.json` is the record).
-10. **Final models are chosen by the team, by experiment name** — compare runs in `experiments.csv` that share the same validation split (`val_ratio`, `seed`, `crop_roi`). The lead uploads the chosen checkpoints to the shared drive as `best_cnn.pt` / `best_myresnet.pt`; everyone evaluates and demos with those files. Your local `weights/best_*.pt` is only your own best run.
+10. **Final models are chosen by the team, by experiment name** — compare runs in `experiments.csv` that share the same validation split (`val_ratio`, `seed`, `crop_roi`). The chosen checkpoints are uploaded to the shared drive as `best_cnn.pt` / `best_myresnet.pt`; everyone evaluates and demos with those files. Your local `weights/best_*.pt` is only your own best run.
 
 ---
 
@@ -295,8 +315,8 @@ python -m src.gradcam --weights weights/best_myresnet.pt --image path/to/sign.pp
 
 | Date | Milestone |
 |------|-----------|
-| 7 Dec | `my_resnet.py` merged (tests + parameter-count check green) |
-| 9 Dec | All experiments done, final test-set evaluation, Grad-CAM — **code freeze** |
+| 7 Dec | `my_resnet.py` merged (tests + parameter-count check green) — done |
+| 9 Dec | All experiments done, final test-set evaluation, Grad-CAM — **code freeze** — done |
 | 11 Dec | All report sections drafted |
 | 12 Dec | Report integrated & checked, `main.py` tested on a clean machine, **submit** |
 | 13 Dec | Deadline (buffer only) |

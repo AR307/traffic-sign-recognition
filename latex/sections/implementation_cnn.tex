@@ -1,0 +1,93 @@
+% =============================================================================
+%  implementation_cnn.tex  -  Implementation: CNN (Member B)
+%  Use inside \section{Implementation} of main.tex:
+%      \input{sections/implementation_cnn.tex}
+%  Figures: figure/cnn/   References: refs_cnn.bib  (\bibliography{ref,refs_cnn})
+% =============================================================================
+
+\subsection{CNN built from scratch}
+\label{sec:impl-cnn}
+
+Traffic signs are recognised by local patterns, such as a red ring, a triangle or the
+digits of a speed limit. A CNN is a good fit for this. Each small filter slides over
+the whole image, so the same detector works at every position. CNNs have been the
+standard approach on GTSRB since the original benchmark
+\citep{ciresan2012multi,stallkamp2012man}. We built our CNN in PyTorch
+\citep{paszke2019pytorch} and trained it from random weights. The model code is in
+\texttt{src/models/cnn.py}, and its comments give the documentation URL of every layer
+and optimiser we used.
+
+\subsubsection{Model design}
+
+Our baseline is the CNN from the Week 8 lecture. It has three $3\times3$ convolutions
+without padding, two max-pooling layers, a dense layer of 64 units and a 43-way output.
+For a $48\times48$ input it has 321,323 parameters. The network is shallow, and 82\% of
+its weights are in the single dense layer.
+
+The improved model follows the VGG pattern \citep{simonyan2015very}. It has three
+blocks. Each block has two $3\times3$ convolutions with padding 1, then $2\times2$
+max-pooling and dropout. The number of filters doubles from block to block (32, 64,
+128), and pooling halves the feature map each time ($48\to24\to12\to6$). Two stacked
+$3\times3$ filters see the same area as one $5\times5$ filter but use fewer weights.
+Padding keeps the pixels at the border. Batch Normalisation (BN) after each convolution
+normalises the activations of every channel \citep{ioffe2015batch}. Dropout
+\citep{srivastava2014dropout} randomly switches off activations during training to
+reduce over-fitting. We use a rate of 0.15 in the first two blocks and 0.3 after that.
+
+We tried two classifier heads. The Flatten head passes all $6\times6\times128 = 4{,}608$
+values to a dense layer of 256 units. The global average pooling (GAP) head
+\citep{lin2014network} first averages each channel, which leaves 128 inputs. BN,
+dropout, the head and the activation function are all options of one model class, so
+every model in \Cref{tab:cnn-arch-results} comes from the same code.
+
+\Cref{tab:cnn-final-layers} lists the final model. Output sizes follow
+$O = \lfloor (I-K+2P)/S \rfloor + 1$. A convolution without bias has $K^2C_{in}C_{out}$
+parameters, and each BN layer adds $2C$. The script \texttt{src/cnn\_layers.py}
+computes these values and checks the total against PyTorch.
+
+\begin{table}[H]
+    \centering
+    \caption{Final CNN for a $48\times48\times3$ input.}
+    \label{tab:cnn-final-layers}
+    \begin{adjustbox}{max width=\textwidth}
+    \begin{tabular}{llr}
+        \toprule
+        Stage & Layers and output size & Parameters \\
+        \midrule
+        Block 1 & 2 $\times$ (Conv $3\times3$, BN, ReLU), MaxPool, Dropout 0.15 $\to$ $24\times24\times32$ & 10,208 \\
+        Block 2 & 2 $\times$ (Conv $3\times3$, BN, ReLU), MaxPool, Dropout 0.15 $\to$ $12\times12\times64$ & 55,552 \\
+        Block 3 & 2 $\times$ (Conv $3\times3$, BN, ReLU), MaxPool, Dropout 0.3 $\to$ $6\times6\times128$ & 221,696 \\
+        Head    & Flatten (4,608), Dense 256, ReLU, Dropout 0.3 & 1,179,904 \\
+        Output  & Dense 43 (logits) & 11,051 \\
+        \midrule
+        Total   & (GAP head instead of Flatten: 331,531) & 1,478,411 \\
+        \bottomrule
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+\subsubsection{Training and experiment setup}
+
+All runs use the training loop in \texttt{src/train.py} and the track-based
+train/validation split from the Data set section. The loss is cross-entropy over the
+43 classes. The default settings are Adam \citep{kingma2015adam} with a learning rate
+of $10^{-3}$, batch size 64, L2 weight decay of $10^{-4}$ and up to 15 epochs. The
+learning rate is halved when the validation loss has not improved for two epochs.
+Gradients are clipped to a total norm of 5.0 \citep{pascanu2013difficulty}. Training
+stops after five epochs without improvement, and we keep the weights with the highest
+validation accuracy. Each run saves its settings, the loss and accuracy of every epoch,
+and a summary row in \texttt{results/experiments.csv}. One run takes 3 to 7 minutes on
+an RTX 4060 Laptop GPU.
+
+We tuned one setting at a time. The reference model is the GAP version with the
+default settings, and each run changes one hyper-parameter. We chose models by
+validation accuracy. The GTSRB test set and the BelgiumTSC set were used once, on the
+final model. The best model was then fine-tuned: training continued from its saved
+weights (\texttt{--init\_from}) for five epochs at a learning rate of $10^{-4}$. In
+total we ran 28 CNN experiments.
+
+Two scripts look inside the network. \texttt{src/cnn\_gradients.py} sends ten batches
+through an untrained model, back-propagates the loss and reads
+\texttt{layer.weight.grad.norm()} for every layer. \texttt{src/cnn\_visualize.py}
+collects the feature maps of the first block for one image and picks single channels
+by slicing, for example \texttt{fmap[0, c]}.
