@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traffic Sign Recognition · Live demo</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/noto-sans-sc-900.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" class="sr-only" aria-hidden="true">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Traffic Sign Recognition">
+      <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="5" fill="#FBFCFA"/>
+        <path d="M11 10h18v4.4H16.2v3.4h11v4.4h-11v3.4H29V30H11z" fill="#111315"/>
+      </svg>
+      <span class="brand__text">
+        <strong data-i18n="app.title">Traffic Sign Recognition</strong>
+      </span>
+    </a>
+
+    <nav class="sources" aria-label="Image source" data-i18n-aria="src.label">
+      <button type="button" class="source" data-source="gtsrb" aria-pressed="true" data-i18n="src.gtsrb">GTSRB test set</button>
+      <button type="button" class="source" data-source="belgium" aria-pressed="false" data-i18n="src.belgium">BelgiumTSC (unseen)</button>
+      <button type="button" class="source" data-source="upload" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="src.upload">Upload</span>
+      </button>
+    </nav>
+
+    <div class="topbar__end">
+      <p class="status" id="status" role="status" aria-live="polite" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg>
+        <span id="status-text"></span>
+      </p>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="zh" aria-pressed="false" lang="zh-CN">中文</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- the sign under test -->
+    <section class="bench" aria-labelledby="bench-title">
+      <div class="bench__head">
+        <h2 id="bench-title" data-i18n="plate.title">Sign under test</h2>
+        <button type="button" class="btn btn--primary" id="next-btn">
+          <span data-i18n="ctrl.next">Next sign</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+        </button>
+      </div>
+
+      <div id="sample-view">
+        <figure class="plate">
+          <div class="plate__frame" id="plate-frame">
+            <div class="plate__pic" id="plate-pic" hidden>
+              <img id="plate-img" alt="" decoding="async">
+              <span class="plate__roi" id="plate-roi"></span>
+            </div>
+            <p class="plate__empty" id="plate-empty" data-i18n="plate.empty">No sign loaded yet</p>
+          </div>
+          <figcaption class="plate__caption">
+            <span data-i18n="plate.full">Source frame</span>
+            <span class="num" id="plate-size">—</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <div id="upload-view" hidden>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept="image/*" class="sr-only">
+          <svg class="icon icon--lg" aria-hidden="true"><use href="#i-upload"/></svg>
+          <p data-i18n="upload.drop">Drop a photo, paste one, or choose a file</p>
+          <label for="file-input" class="btn" data-i18n="upload.choose">Choose image</label>
+        </div>
+        <div class="cropper" id="cropper" hidden>
+          <div class="cropper__stage" id="crop-stage">
+            <img id="crop-img" alt="" draggable="false" hidden>
+            <div class="cropper__box" id="crop-box" tabindex="0" aria-label="Crop box">
+              <span class="cropper__handle" data-h="nw"></span><span class="cropper__handle" data-h="ne"></span>
+              <span class="cropper__handle" data-h="sw"></span><span class="cropper__handle" data-h="se"></span>
+            </div>
+          </div>
+          <p class="hint" data-i18n="upload.hint">Drag the box tightly around the sign. The models were trained on tight crops.</p>
+          <div class="cropper__actions">
+            <button type="button" class="btn btn--primary" id="crop-run" data-i18n="upload.run">Read this crop</button>
+            <button type="button" class="btn" id="crop-whole" data-i18n="upload.whole">Use whole image</button>
+            <label for="file-input" class="btn" data-i18n="upload.another">Another image</label>
+          </div>
+          <p class="plate__caption"><span data-i18n="upload.cropbox">Crop box</span> <span class="num" id="crop-size">—</span></p>
+        </div>
+      </div>
+
+      <div class="readout">
+        <figure class="readout__input">
+          <canvas id="input-canvas" width="48" height="48" aria-label="48 by 48 model input"></canvas>
+          <figcaption><span data-i18n="plate.input">Model input</span> <span class="num">48×48</span></figcaption>
+        </figure>
+        <div class="truth" id="truth">
+          <div class="truth__body" id="truth-body">
+            <p class="truth__name" id="truth-name">—</p>
+            <p class="truth__meta" id="truth-meta"></p>
+          </div>
+          <label class="field" id="truth-pick" hidden>
+            <span data-i18n="upload.truth">True class (optional)</span>
+            <select id="truth-select"></select>
+          </label>
+        </div>
+      </div>
+
+      <p class="notice notice--error" id="bench-error" role="alert" hidden></p>
+
+      <div class="query" id="query">
+        <label class="field">
+          <span data-i18n="ctrl.filter">Show</span>
+          <select id="filter-select">
+            <option value="all" data-i18n="filter.all">All images</option>
+            <option value="missed" data-i18n="filter.missed">Missed by a final model</option>
+            <option value="disagree" data-i18n="filter.disagree">Final models disagree</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="ctrl.class">Class</span>
+          <select id="class-select"></select>
+        </label>
+      </div>
+
+      <div class="strip" id="strip-wrap">
+        <p class="strip__count num" id="strip-count"></p>
+        <ol class="strip__grid" id="strip"></ol>
+        <p class="notice" id="strip-notice" hidden></p>
+      </div>
+    </section>
+
+    <!-- the two selected final models, side by side -->
+    <section class="finals" aria-labelledby="finals-title">
+      <header class="finals__head">
+        <h2 id="finals-title" data-i18n="finals.title">Predictions</h2>
+        <div class="finals__tools">
+          <div class="segmented" role="group" aria-label="Grad-CAM for" id="explain-toggle" data-i18n-aria="insp.explain" hidden>
+            <button type="button" data-explain="pred" aria-pressed="true" data-i18n="insp.predicted">Predicted class</button>
+            <button type="button" data-explain="truth" aria-pressed="false" data-i18n="insp.truth">True class</button>
+          </div>
+          <div class="ramp" id="ramp" aria-hidden="true" hidden>
+            <span data-i18n="ramp.low">low</span>
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+            <span data-i18n="ramp.high">high</span>
+          </div>
+        </div>
+      </header>
+      <div class="finals__grid" id="finals"></div>
+    </section>
+  </main>
+
+</body>
+</html>
