@@ -1,0 +1,85 @@
+% Source: report/role_d_resnet.tex
+\subsection{MyResNet Architecture (Member C: Zheng Minghao)}
+\label{sec:impl-resnet}
+
+\pending{Insert the architecture diagram and caption.}
+
+\subsubsection{Four-Stage Experiment Design (Member C: Zheng Minghao)}
+To attribute every performance gain to a single verifiable cause, we construct and evaluate \code{MyResNet} (\code{src/models/my_resnet.py}) in four incremental stages on the shared track-grouped split ($31,379$ train / $7,830$ validation images, \code{seed=42}; \Cref{tab:resnet-roadmap}):
+\begin{enumerate}
+    \item \textbf{Stage 1 (Standard ResNet-18 Baseline):} Trains the textbook ImageNet-stem ResNet-18 ($7 \times 7, S=2$ conv + $3 \times 3, S=2$ max-pool, widths $[64,128,256,512]$, blocks $[2,2,2,2]$, $11.20\text{M}$ params) plus a 14-layer ImageNet-stem control under fixed \code{Adam} ($\eta=0.001$) with \emph{no} learning-rate decay and \emph{no} gradient clipping.
+    \item \textbf{Stage 2 (Custom Small-Image \texttt{MyResNet-14}):} Replaces the downsampling stem with a resolution-preserving $3 \times 3, S=1, P=1$ stem across three stages ($[32,64,128]$, $[2,2,2]$, $0.70\text{M}$ params, plus compact $[16,32,64]$) under the \emph{exact same} unclipped, fixed-LR training protocol.
+    \item \textbf{Stage 3 (Scaling Network Depth, $14 \to 20 \to 32 \to 50$ Layers):} Increases block counts ($[2,2,2] \to [3,3,3] \to [5,5,5] \to [8,8,8]$) while comparing \code{MyResNet} (\code{residual=True}) against \code{PlainNet} (\code{residual=False}) under fixed-LR, unclipped optimization to test vanishing-gradient theory and diagnose raw optimization bottlenecks.
+    \item \textbf{Stage 4 (Adding Learning-Rate Decay and Gradient Clipping):} Introduces \code{ReduceLROnPlateau} ($\times 0.5$, patience $2$) and L2 gradient norm clipping (\code{grad_clip=5.0}) in a $2 \times 2$ factorial ablation on 32-layer \code{MyResNet-32} and across all depths.
+\end{enumerate}
+
+\begin{table}[H]
+    \centering
+    \caption{Comparison of Stage~1 standard ImageNet-stem ResNet-18 vs.\ Stages~2--4 custom small-stem \texttt{MyResNet} on $48 \times 48$ inputs.}
+    \label{tab:resnet-roadmap}
+    \begin{adjustbox}{max width=\textwidth}
+    \begin{tabular}{llll}
+        \toprule
+        \textbf{Module} & \textbf{Stage 1: Standard ResNet-18 (\texttt{imagenet\_stem=True})} & \textbf{Stages 2--4: Custom \texttt{MyResNet} (\texttt{imagenet\_stem=False})} & \textbf{Custom Shape} \\
+        \midrule
+        Input & $3 \times 48 \times 48$ ROI-cropped RGB sign & $3 \times 48 \times 48$ ROI-cropped RGB sign & $3 \times 48 \times 48$ \\
+        Stem & \texttt{Conv7x7(s=2,p=3)} + BN + ReLU + \texttt{MaxPool3x3(s=2,p=1)} ($12\times 12$) & \texttt{Conv3x3(3->32, s=1, p=1, bias=False)} + BN + ReLU & $32 \times 48 \times 48$ \\
+        Stage 1 & $2 \times$ \texttt{BasicBlock(64->64, s=1)} ($12 \times 12$) & $B_1 \times$ \texttt{BasicBlock(32->32, s=1)} (identity shortcut) & $32 \times 48 \times 48$ \\
+        Stage 2 & $2 \times$ \texttt{BasicBlock(64->128, s=2)} ($6 \times 6$) & $B_2 \times$ \texttt{BasicBlock(32->64, s=2)} ($1\times 1$ conv+BN shortcut) & $64 \times 24 \times 24$ \\
+        Stage 3 & $2 \times$ \texttt{BasicBlock(128->256, s=2)} ($3 \times 3$) & $B_3 \times$ \texttt{BasicBlock(64->128, s=2)} ($1\times 1$ conv+BN shortcut) & $128 \times 12 \times 12$ \\
+        Stage 4 & $2 \times$ \texttt{BasicBlock(256->512, s=2)} ($\mathbf{2 \times 2}$) & \emph{Omitted: preserves $12 \times 12$ spatial grid for pooling \& Grad-CAM} & --- \\
+        Head & \texttt{AdaptiveAvgPool2d(1)} + \texttt{Linear(512, 43)} ($11.20\text{M}$ params) & \texttt{AdaptiveAvgPool2d(1)} + \texttt{Linear(128, 43)} ($0.70\text{M}$--$3.03\text{M}$) & $43$ logits \\
+        \bottomrule
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+\subsubsection{Dimensions, Gradients, and Code (Member C: Zheng Minghao)}
+By the convolution output formula $W_{\text{out}} = \lfloor (W_{\text{in}} - K + 2P)/S \rfloor + 1$, Stage~1's $7 \times 7, S=2$ conv and $3 \times 3, S=2$ max-pool collapse $48 \times 48 \to 24 \times 24 \to 12 \times 12$ before Stage~1 and down to $2 \times 2$ by Stage~4, destroying fine digit strokes. Our $3 \times 3, S=1, P=1$ stem keeps $W_{\text{out}} = 48$ entering Stage~1 and retains a $12 \times 12$ feature map ($36\times$ more spatial cells than $2 \times 2$) before Global Average Pooling. Inside each \code{BasicBlock}, the shortcut branch $y = \operatorname{ReLU}(F(x) + s(x))$ transforms the chain-rule derivative from a vanishing product $\prod_{\ell} \frac{\partial x_{\ell+1}}{\partial x_{\ell}}$ into an additive highway:
+\begin{equation}
+    \frac{\partial \mathcal{L}}{\partial x} = \frac{\partial \mathcal{L}}{\partial H}\left(I + \frac{\partial F(x)}{\partial x}\right),
+    \label{eq:resnet-grad}
+\end{equation}
+where $I$ propagates error gradients directly to early layers. Both classes in \code{src/models/my_resnet.py} are implemented from scratch in PyTorch \citep{paszke2019pytorch}:
+
+\begin{python}
+class BasicBlock(nn.Module):
+    """Two 3x3 convolutions with BatchNorm and ReLU, plus optional shortcut H(x) = F(x) + x."""
+    def __init__(self, in_channels: int, out_channels: int, stride: int = 1, residual: bool = True):
+        super().__init__()
+        self.residual = residual
+        self.conv1 = nn.Conv2d(in_channels, out_channels, 3, stride=stride, padding=1, bias=False)
+        self.bn1 = nn.BatchNorm2d(out_channels)
+        self.relu1 = nn.ReLU(inplace=True)
+        self.conv2 = nn.Conv2d(out_channels, out_channels, 3, stride=1, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(out_channels)
+        if residual and (stride != 1 or in_channels != out_channels):
+            self.shortcut = nn.Sequential(
+                nn.Conv2d(in_channels, out_channels, 1, stride=stride, bias=False),
+                nn.BatchNorm2d(out_channels),
+            )
+        else:
+            self.shortcut = nn.Identity()
+        self.out_relu = nn.ReLU(inplace=False)  # keep output tensor intact in memory for Grad-CAM
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        out = self.bn2(self.conv2(self.relu1(self.bn1(self.conv1(x)))))
+        return self.out_relu(out + self.shortcut(x) if self.residual else out)
+
+class MyResNet(nn.Module):
+    def __init__(self, num_classes: int = 43, widths: Sequence[int] = (32, 64, 128),
+                 blocks: Sequence[int] = (2, 2, 2), residual: bool = True, imagenet_stem: bool = False):
+        super().__init__()
+        self.stem = (nn.Sequential(nn.Conv2d(3, widths[0], 7, 2, 3, bias=False),
+                                   nn.BatchNorm2d(widths[0]), nn.ReLU(True), nn.MaxPool2d(3, 2, 1))
+                     if imagenet_stem else
+                     nn.Sequential(nn.Conv2d(3, widths[0], 3, 1, 1, bias=False),
+                                   nn.BatchNorm2d(widths[0]), nn.ReLU(True)))
+        stages, in_ch = [], widths[0]
+        for idx, (out_ch, n_blk) in enumerate(zip(widths, blocks)):
+            stages.append(self._make_stage(in_ch, out_ch, n_blk, 1 if idx == 0 else 2, residual))
+            in_ch = out_ch
+        self.stages, self.pool, self.fc = nn.ModuleList(stages), nn.AdaptiveAvgPool2d(1), nn.Linear(widths[-1], num_classes)
+\end{python}
+
+Convolutions omit bias (\code{bias=False}) because \code{BatchNorm2d} immediately centers each channel and adds $\beta$; \code{out_relu} uses \code{inplace=False} so \code{src/gradcam.py} reads unmodified $12 \times 12$ activations and gradients \citep{selvaraju2017grad}. Using the parameter formulas $K^2 C_{\text{in}} C_{\text{out}}$ (conv), $2 C_{\text{out}}$ (BN), and $C_{\text{in}} C_{\text{out}} + C_{\text{out}}$ (FC), setting \code{imagenet_stem=True} with $1000$ classes gives \textbf{11,689,512} parameters (matching \code{torchvision.models.resnet18} in \texttt{pytest -q}; $11,198,571$ for $43$ classes), while the two $1 \times 1$ shortcuts in widths $[32,64,128]$ add $(32 \times 64 + 128) + (64 \times 128 + 256) = 10,624$ parameters over \code{PlainNet}. All stages share ROI cropping and track-list \textbf{slicing}, inverse-frequency balanced \textbf{sampling} (\code{WeightedRandomSampler}), Cross-Entropy loss $\mathcal{L}_{\text{CE}} = -\frac{1}{N}\sum_{i=1}^{N}\log(e^{z_{i,y_i}}/\sum_{c=1}^{43}e^{z_{i,c}})$, \code{Adam} ($\text{L2}=10^{-4}$, batch $64$, $15$ epochs, early stopping patience $5$), and L2 \textbf{gradient}-norm logging.

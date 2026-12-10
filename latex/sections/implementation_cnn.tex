@@ -5,7 +5,7 @@
 %  Figures: figure/cnn/   References: refs_cnn.bib  (\bibliography{ref,refs_cnn})
 % =============================================================================
 
-\subsection{CNN built from scratch}
+\subsection{CNN built from scratch (Member B: Tao Ouwen)}
 \label{sec:impl-cnn}
 
 Traffic signs are recognised by local patterns, such as a red ring, a triangle or the
@@ -17,7 +17,7 @@ standard approach on GTSRB since the original benchmark
 \texttt{src/models/cnn.py}, and its comments give the documentation URL of every layer
 and optimiser we used.
 
-\subsubsection{Model design}
+\subsubsection{Model design (Member B: Tao Ouwen)}
 
 Our baseline is the CNN from the Week 8 lecture. It has three $3\times3$ convolutions
 without padding, two max-pooling layers, a dense layer of 64 units and a 43-way output.
@@ -66,7 +66,7 @@ computes these values and checks the total against PyTorch.
     \end{adjustbox}
 \end{table}
 
-\subsubsection{Training and experiment setup}
+\subsubsection{Training and experiment setup (Member B: Tao Ouwen)}
 
 All runs use the training loop in \texttt{src/train.py} and the track-based
 train/validation split from the Data set section. The loss is cross-entropy over the

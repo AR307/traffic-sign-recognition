@@ -6,13 +6,13 @@
 %  results/*_history.csv, results/test_results.csv, test and Belgium reports.
 % =============================================================================
 
-\subsection{CNN results}
+\subsection{CNN results (Member B: Tao Ouwen)}
 \label{sec:res-cnn}
 
 Unless stated otherwise, the numbers below are the best validation accuracy of one run
 with seed 42 on the 7,830-image validation split.
 
-\subsubsection{From the baseline to the final architecture}
+\subsubsection{From the baseline to the final architecture (Member B: Tao Ouwen)}
 \label{sec:res-cnn-arch}
 
 \begin{table}[H]
@@ -53,7 +53,7 @@ a similar size (first/last ratio 0.88).
     \label{fig:cnn-gradients}
 \end{figure}
 
-\subsubsection{Hyper-parameter tuning}
+\subsubsection{Hyper-parameter tuning (Member B: Tao Ouwen)}
 \label{sec:res-cnn-tuning}
 
 \Cref{tab:cnn-tuning} and \Cref{fig:cnn-tuning} show the tuning runs. The reference
@@ -104,7 +104,7 @@ together, and ran each case with three seeds. Keeping both gave the best mean ac
 validation loss. The gain is small. Without clipping, the results varied the most
 (SD 0.65).
 
-\subsubsection{Fine-tuning and test results}
+\subsubsection{Fine-tuning and test results (Member B: Tao Ouwen)}
 \label{sec:res-cnn-final}
 
 The best run (Flatten head with BN and dropout, 99.11\%) was fine-tuned with a
