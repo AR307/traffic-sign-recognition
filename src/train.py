@@ -75,7 +75,7 @@ def build_scheduler(cfg, optimizer):
 # settings that define the network; when fine-tuning they are taken from the checkpoint
 ARCHITECTURE_KEYS = ("model", "img_size", "normalize", "crop_roi", "cnn_variant", "dropout",
                      "cnn_bn", "cnn_head", "cnn_activation", "resnet_widths", "resnet_blocks",
-                     "residual")
+                     "residual", "imagenet_stem")
 
 
 def apply_init_checkpoint(cfg: dict) -> dict:
@@ -261,6 +261,7 @@ def train(cfg: dict) -> str:
                    resnet_widths="-".join(map(str, cfg["resnet_widths"])) if cfg["model"] == "myresnet" else "",
                    resnet_blocks="-".join(map(str, cfg["resnet_blocks"])) if cfg["model"] == "myresnet" else "",
                    residual=cfg.get("residual", True) if cfg["model"] == "myresnet" else "",
+                   imagenet_stem=cfg.get("imagenet_stem", False) if cfg["model"] == "myresnet" else "",
                    normalize=cfg.get("normalize", "gtsrb"),
                    amp=use_amp, deterministic=cfg.get("deterministic", True),
                    seed=cfg["seed"], params=n_params, trainable_params=n_trainable,

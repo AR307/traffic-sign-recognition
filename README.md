@@ -249,7 +249,8 @@ Select the final CNN by **validation accuracy only** (`--report` prints it); eva
 
 ```bash
 # --- MyResNet: architecture & ablations ---
-python -m src.train --model myresnet                                     # 3 stages x 2 blocks (14 layers)
+python -m src.train --model myresnet --imagenet_stem true --resnet_widths 64,128,256,512 --resnet_blocks 2,2,2,2 --lr_scheduler none --grad_clip 0  # Stage 1 baseline ResNet-18
+python -m src.train --model myresnet                                     # Stage 2-4 custom 3x3 stem (14 layers)
 python -m src.train --model myresnet --resnet_blocks 3,3,3               # 20 layers
 python -m src.train --model myresnet --resnet_blocks 5,5,5               # 32 layers
 python -m src.train --model myresnet --resnet_blocks 3,3,3 --residual false   # same, NO skip connections

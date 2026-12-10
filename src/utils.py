@@ -72,6 +72,8 @@ def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--resnet_widths", type=int_list, help="myresnet only, e.g. 32,64,128")
     parser.add_argument("--resnet_blocks", type=int_list, help="myresnet only, e.g. 2,2,2")
     parser.add_argument("--residual", type=str2bool, help="myresnet only: skip connections on/off")
+    parser.add_argument("--imagenet_stem", type=str2bool,
+                        help="myresnet only: 7x7 stride-2 conv + 3x3 max-pool stem")
     parser.add_argument("--augment", type=str2bool)
     parser.add_argument("--balanced_sampling", type=str2bool)
     parser.add_argument("--seed", type=int)
@@ -163,6 +165,8 @@ def experiment_name(cfg: dict) -> str:
     if cfg.get("seed", 42) != 42:
         name += f"_seed{cfg['seed']}"
     if cfg["model"] == "myresnet":
+        if cfg.get("imagenet_stem", False):
+            name += "_imstem"
         name += "_w" + "-".join(map(str, cfg["resnet_widths"]))
         name += "_b" + "-".join(map(str, cfg["resnet_blocks"]))
         if not cfg.get("residual", True):
