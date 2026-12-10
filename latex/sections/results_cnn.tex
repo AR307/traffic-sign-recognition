@@ -44,7 +44,7 @@ parameters but was 0.17 points less accurate. Flatten was more accurate, so we k
 gradient at the first layer is about 15 times smaller than at the output layer (0.0016
 against 0.0235). The early filters therefore learn slowly. This is the vanishing
 gradient problem \citep{glorot2010understanding}. With BN, all layers get gradients of
-a similar size (first/last ratio 0.89).
+a similar size (first/last ratio 0.88).
 
 \begin{figure}[H]
     \centering
@@ -89,13 +89,13 @@ model reached 98.94\%.
 
 The learning rate and the optimiser made the biggest difference. With a learning rate
 of $10^{-2}$, training accuracy stayed below 16\% for the first two epochs, and the
-best result came after the scheduler lowered the rate at epoch 13. With $10^{-4}$, the
+best result came after the scheduler lowered the rate after epoch 13. With $10^{-4}$, the
 accuracy was still rising after 15 epochs. Plain SGD reached only 85.91\%. Adding
 momentum raised it to 98.29\% \citep{sutskever2013importance}, and Adam did best.
 
-In the other groups, no setting changed the accuracy by more than 0.31 points. Running
-the same model with a different seed changes it by about 0.3 points, so we kept the
-default values. Dropout still helped the loss: without it, the final training loss was
+In the other groups, no setting changed the accuracy by more than 0.31 points. Across
+three seeds, the standard deviation of the reference model is about 0.3 points, so we
+kept the default values. Dropout still helped the loss: without it, the final training loss was
 0.004 and the validation loss was about nine times higher.
 
 We also turned off learning-rate decay and gradient clipping, one at a time and
@@ -109,22 +109,23 @@ validation loss. The gain is small. Without clipping, the results varied the mos
 
 The best run (Flatten head with BN and dropout, 99.11\%) was fine-tuned with a
 learning rate of $10^{-4}$. After two epochs the validation loss fell from 0.0306 to
-0.0205, a drop of 33\%, and the accuracy rose to 99.16\%. The validation loss went up
-again in later epochs, so the epoch-2 weights became the final model.
+0.0205, a drop of 33\%, and the accuracy rose to 99.16\%. We keep the epoch with the
+highest validation accuracy, which was epoch 2. Its validation loss was also the
+lowest.
 
 \begin{table}[H]
     \centering
-    \caption{Test results of the final CNN and our ResNet-32.}
+    \caption{Test results of the final CNN.}
     \label{tab:cnn-test}
-    \begin{tabular}{lcc}
+    \begin{tabular}{lc}
         \toprule
-        Metric & Final CNN & ResNet-32 \\
+        Metric & Final CNN \\
         \midrule
-        GTSRB test accuracy (12,630 images) & 99.33\% & 99.11\% \\
-        Macro-averaged F1                   & 0.9912  & 0.9872 \\
-        Parameters                          & 1,478,411 & 1,864,779 \\
-        Inference time per image            & 0.076 ms & 0.797 ms \\
-        BelgiumTSC accuracy (952 images)    & 88.13\% & 92.44\% \\
+        GTSRB test accuracy (12,630 images) & 99.33\% \\
+        Top-3 accuracy                      & 99.88\% \\
+        Macro-averaged F1                   & 0.9912 \\
+        Parameters                          & 1,478,411 \\
+        BelgiumTSC accuracy (952 images)    & 88.13\% \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -135,9 +136,8 @@ between similar signs, such as 60 and 80\,km/h (13 images), or triangular warnin
 whose symbols are only a few pixels wide at $48\times48$. Many of the wrongly
 classified images are also blurred, dark or over-exposed.
 
-On Belgian signs \citep{mathias2013traffic} the CNN reached 88.13\%, 4.3 points below
-the ResNet. Signs defined by shape and colour transferred well (Stop 44/45, Yield
+On Belgian signs \citep{mathias2013traffic} the CNN reached 88.13\% (839 of 952 images)
+in a single run. Signs defined by shape and colour transferred well (Stop 44/45, Yield
 156/163). Signs with detailed symbols did not (Bicycles crossing 1/12, Children crossing
-62/90), likely because Belgium draws these symbols differently. Our Flatten head may
-also play a part. Its 1.18 million weights can learn where details appear on German
-signs, while the ResNet uses GAP and averages that position information away.
+62/90), likely because Belgium draws these symbols differently. The comparison with the
+ResNet is given in the model comparison section.

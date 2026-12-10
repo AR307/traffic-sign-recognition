@@ -31,7 +31,7 @@ The program can train both models, evaluate them on the official test set, and c
 
 ## Final results
 
-Models were selected on the validation split only; the official GTSRB test set (12,630 images) and the BelgiumTSC set (952 images, 20 shared classes) were each evaluated once on the final models.
+Models were selected on the validation split only. The official GTSRB test set (12,630 images) and the BelgiumTSC set (952 images, 20 shared classes) were used for the final models; test scores of earlier models were not used for selection.
 
 | Model | Experiment | Params | Test acc. | Top-3 acc. | Macro-F1 | BelgiumTSC acc. | ms / image |
 |---|---|---|---|---|---|---|---|
@@ -198,13 +198,13 @@ Sources: [official BelgiumTS release](https://btsd.ethz.ch/shareddata/),
 | Decision | Why | Where |
 |----------|-----|-------|
 | **Validation split by track**, not by image | GTSRB images come in tracks of ~30 consecutive frames of the same physical sign. A random split puts near-identical frames in train and val → inflated validation accuracy. We hold out whole tracks per class. | `src/dataset.py::split_by_track` |
-| **Official test set used only once** | All tuning is done on the validation split; `evaluate.py` is run on the final models only, so the reported test accuracy is unbiased. | `src/evaluate.py` |
+| **Model selection on validation only** | All tuning and model choices use the validation split. Some earlier models were also evaluated on the test set during development; those scores were not used to choose the final models. | `src/evaluate.py` |
 | **ROI crop** | The annotation CSV gives the sign's bounding box; cropping removes background clutter. | `crop_roi` in `config.yaml` |
 | **No horizontal flip** | Flipping changes meaning ("turn left" ↔ "turn right", "keep left" ↔ "keep right"). Augmentation = small rotation, translation/scale, colour jitter. | `build_transforms` |
 | **Class imbalance** (~210 → ~2250 images per class) | `WeightedRandomSampler` with weight = 1 / class frequency. | `make_balanced_sampler` |
 | **Normalisation** | Legacy constants retained for checkpoint compatibility; original provenance unrecorded. Train-only measured statistics differ; see Role A notes above. | `normalize` |
 | **Input size & ResNet stem** | 48×48 for both models (signs are small, 15–250 px). The original ImageNet ResNet stem (7×7 stride-2 conv + max-pool) would shrink the last feature map to 2×2, so MyResNet uses a CIFAR-style 3×3 stride-1 stem (He et al., Sec. 4.2): 48 → 24 → 12. | `img_size`, `src/models/my_resnet.py` |
-| **Training stability & reproducibility** | Mixed-precision (AMP) training on GPU with gradient scaling; gradient-norm clipping on the unscaled gradients (and logging), `ReduceLROnPlateau`, early stopping on val accuracy; fixed seed for Python/NumPy/torch, DataLoader generator & workers, cuDNN deterministic mode; python/torch/device logged per run. | `src/train.py`, `src/utils.py` |
+| **Training stability & reproducibility** | Mixed-precision (AMP) training on GPU with gradient scaling; gradient-norm clipping on the unscaled gradients (and logging), `ReduceLROnPlateau`, early stopping on val accuracy; fixed seed for Python/NumPy/torch, DataLoader generator & workers; cuDNN deterministic mode was off in all recorded runs (faster, not bit-for-bit reproducible); python/torch/device logged per run. | `src/train.py`, `src/utils.py` |
 | **Experiment bookkeeping** | The experiment name encodes every varied setting (img size, optimizer, lr, bs, weight decay, momentum, aug, sampling, smoothing, dropout, ResNet widths / blocks / residual) plus the start time, so runs never overwrite each other — not even across team members' machines. Each run writes its own `results/runs/<name>.json`; the CSV tables are generated from these files, so parallel PRs never conflict. | `experiment_name`, `src/summary.py` |
 | **Fair model selection** | `best_<model>.pt` is only replaced by a run with higher val accuracy **on the same validation split** (same `val_ratio`, `seed`, `crop_roi`). It is a local convenience; the team chooses the final model by experiment name. | `update_best` |
 | **Own ResNet, configurable** | Depth (`resnet_blocks`), width (`resnet_widths`) and skip connections (`residual`) are config values, so the architecture itself is tuned and the effect of residual connections is measured (same network with / without skips). Correctness check: in the ResNet18 configuration the parameter count equals torchvision's (11,689,512). | `resnet_*`, `residual`, `tests/test_smoke.py` |
@@ -259,7 +259,7 @@ python -m src.compare_curves "cnn_*_B_lr0.01_*" "cnn_*_B_improved_*" --labels "l
 Options of the improved CNN: `--cnn_bn true|false`, `--cnn_head gap|flatten`, `--dropout`, `--cnn_activation relu|leaky_relu`.
 Training options: `--optimizer adam|sgd|rmsprop`, `--lr_scheduler plateau|none`, `--grad_clip 0` (off), `--init_from <checkpoint>` (fine-tuning).
 
-Select the final CNN by **validation accuracy only** (`--report` prints it); evaluate the official test set and BelgiumTSC once, after tuning.
+Select the final CNN by **validation accuracy only** (`--report` prints it); evaluate the official test set and BelgiumTSC after tuning.
 
 ```bash
 # --- MyResNet: architecture & ablations ---

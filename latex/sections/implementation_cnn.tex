@@ -81,8 +81,7 @@ an RTX 4060 Laptop GPU.
 
 We tuned one setting at a time. The reference model is the GAP version with the
 default settings, and each run changes one hyper-parameter. We chose models by
-validation accuracy. The GTSRB test set and the BelgiumTSC set were used once, on the
-final model. The best model was then fine-tuned: training continued from its saved
+validation accuracy. The best model was then fine-tuned: training continued from its saved
 weights (\texttt{--init\_from}) for five epochs at a learning rate of $10^{-4}$. In
 total we ran 28 CNN experiments.
 

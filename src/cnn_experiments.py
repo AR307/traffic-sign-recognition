@@ -1,6 +1,6 @@
 """
 CNN experiments for the report (Role B): Baseline -> Improved CNN, hyper-parameter tuning,
-training-strategy ablation and a final fine-tuning step. Only AIT202 course topics are used.
+training-strategy ablation and a final fine-tuning step.
 
 Every tuning run changes ONE setting relative to the reference run `B_improved`
 (improved CNN, Adam, lr 0.001, batch 64, dropout 0.3, L2 1e-4, lr decay + gradient clipping on),
@@ -20,9 +20,8 @@ Usage:
 Extra flags are passed to every training run, e.g. `--deterministic false` for speed.
 Runs that already exist in results/runs/ are skipped (use --force to run them again).
 
-Model selection rule (decided BEFORE looking at test results): the final CNN is the run with the
-highest validation accuracy (the fine-tuned model if fine-tuning improves it). The official test
-set and BelgiumTSC are evaluated only once, on that model, AFTER all tuning is finished.
+Model selection rule: the final CNN is the run with the highest validation accuracy (the
+fine-tuned model if fine-tuning improves it). Test-set scores are not used for selection.
 """
 import argparse
 import csv
