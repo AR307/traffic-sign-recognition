@@ -1,0 +1,28 @@
+External Unseen Test Set: BelgiumTSC (20 observed mapped classes, 952 images)
+Verified mapping table: 22 classes (2 have no official test images)
+Experiment : myresnet_img48_adam_lr0.001_bs64_nosched_noclip_w32-64-128_b3-3-3_D_s3_res20_raw_1209-1829
+Cross-Entropy Loss : 0.4995
+Test Accuracy      : 0.8803 (838/952)
+
+GTSRB Class                                 Correct    Total   Accuracy
+------------------------------------------------------------------------
+No passing                                       80       86     0.9302
+Right-of-way at next intersection               171      183     0.9344
+Priority road                                    94      105     0.8952
+Yield                                           159      163     0.9755
+Stop                                             44       45     0.9778
+No vehicles                                      43       51     0.8431
+Vehicles over 3.5t prohibited                     3        3     1.0000
+No entry                                         60       61     0.9836
+General caution                                  22       39     0.5641
+Dangerous curve to the left                       6        6     1.0000
+Dangerous curve to the right                     11       12     0.9167
+Double curve                                      3        3     1.0000
+Bumpy road                                        6        6     1.0000
+Slippery road                                     3        7     0.4286
+Road narrows on the right                        12       12     1.0000
+Road work                                        25       28     0.8929
+Children crossing                                62       90     0.6889
+Bicycles crossing                                 9       12     0.7500
+Ahead only                                        2        9     0.2222
+Roundabout mandatory                             23       31     0.7419
