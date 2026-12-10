@@ -219,7 +219,7 @@ def train(cfg: dict) -> str:
         va_loss, va_acc = evaluate_loss_acc(model, val_loader, criterion, device)
         if scheduler is not None:
             scheduler.step(va_loss)
-        lr_now = optimizer.param_groups[0]["lr"]
+        lr_now = optimizer.param_groups[0]["lr"]   # read after scheduler.step(): the rate for the NEXT epoch
         history.append(dict(epoch=epoch, train_loss=round(tr_loss, 4), train_acc=round(tr_acc, 4),
                             val_loss=round(va_loss, 4), val_acc=round(va_acc, 4),
                             grad_norm=round(g_norm, 4), lr=lr_now))

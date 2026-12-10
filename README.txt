@@ -13,7 +13,7 @@ You can train the models, evaluate them on the official test set, and
 classify your own images through a simple GUI or the command line.
 Grad-CAM heat-maps show which part of the image the model looked at.
 
-Final results (official GTSRB test set, 12,630 images, evaluated once):
+Final results (official GTSRB test set, 12,630 images):
   Model       Test accuracy   Macro-F1   BelgiumTSC (952 images)
   cnn         99.33%          0.9912     88.13%
   myresnet    99.11%          0.9872     92.44%
@@ -96,7 +96,7 @@ J. Stallkamp et al., Neural Networks 32, pp. 323-332, 2012.
 
 7. EXTRA TEST SET: BELGIUMTSC
 -----------------------------
-The final models were also tested once on Belgian traffic signs
+The final models were also tested on Belgian traffic signs
 (20 classes shared with GTSRB, 952 images; mapping in class_mapping.csv).
   python -m src.belgium_eval --weights weights/best_cnn.pt
   python -m src.belgium_eval --weights weights/best_myresnet.pt
