@@ -13,7 +13,8 @@ def build_model(cfg: dict):
         return MyResNet(NUM_CLASSES,
                         widths=tuple(cfg.get("resnet_widths", (32, 64, 128))),
                         blocks=tuple(cfg.get("resnet_blocks", (2, 2, 2))),
-                        residual=cfg.get("residual", True))
+                        residual=cfg.get("residual", True),
+                        imagenet_stem=cfg.get("imagenet_stem", False))
     raise ValueError(f"Unknown model: {cfg['model']}")
 
 
