@@ -106,8 +106,8 @@ class CourseBaselineCNN(nn.Module):
 def conv_block(in_ch: int, out_ch: int, dropout: float, bn: bool, activation: str) -> nn.Sequential:
     """VGG-style block (Week 7): two stacked 3x3 convolutions + 2x2 max-pooling + Dropout.
 
-    * Two stacked 3x3 convolutions cover a 5x5 receptive field with fewer parameters than one
-      5x5 filter and one more non-linearity (Week 7 lecture, "Why many CNN architectures use 3x3").
+    * Two stride-1 3x3 convolutions give a 5x5 receptive field, with ReLU or Leaky ReLU
+      between them (Week 7 lecture, "Why many CNN architectures use 3x3").
     * padding=1 keeps the width and height unchanged, so only pooling reduces the size
       (Week 7 lecture: padding stops the border pixels from being lost).
     * With BatchNorm the convolution needs no bias, because BatchNorm has its own shift (beta).
