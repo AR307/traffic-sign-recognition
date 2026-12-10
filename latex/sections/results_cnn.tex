@@ -17,7 +17,7 @@ with seed 42 on the 7,830-image validation split.
 
 \begin{table}[H]
     \centering
-    \caption{Adding one component at a time (validation set).}
+    \caption{Validation results for the Week 8 baseline and the VGG-style CNN variants.}
     \label{tab:cnn-arch-results}
     \begin{adjustbox}{max width=\textwidth}
     \begin{tabular}{lrrrr}
@@ -34,17 +34,17 @@ with seed 42 on the 7,830-image validation split.
     \end{adjustbox}
 \end{table}
 
-Going deeper gave the largest gain. The validation error fell from 2.36\% to 1.21\%.
-BN changed the final accuracy only a little, but the network learned much faster with
-it: after one epoch it reached 95.42\%, compared with 72.95\% without BN. Dropout gave
-the best accuracy and the lowest validation loss. The GAP head used 4.5 times fewer
-parameters but was 0.17 points less accurate. Flatten was more accurate, so we kept it.
+Replacing the Week 8 baseline with the VGG-style CNN raised best validation accuracy
+from 97.64\% to 98.79\%. This version changed the convolution blocks, padding,
+pooling and dense layer together. With BN and dropout, switching from Flatten to GAP
+reduced the parameter count from 1,478,411 to 331,531. Best validation accuracy fell
+by 0.17 percentage points.
 
-\Cref{fig:cnn-gradients} shows why BN helps. In the deeper network without BN, the
-gradient at the first layer is about 15 times smaller than at the output layer (0.0016
-against 0.0235). The early filters therefore learn slowly. This is the vanishing
-gradient problem \citep{glorot2010understanding}. With BN, all layers get gradients of
-a similar size (first/last ratio 0.88).
+We measured weight-gradient norms at initialisation to examine gradient flow through
+the deeper CNN \citep{glorot2010understanding}. Across the same ten batches, the ratio
+of the mean norm at the first convolution to the mean norm at the output layer was
+0.067 without BN and 0.88 with BN (\Cref{fig:cnn-gradients}). In the training runs,
+validation accuracy after the first epoch was 72.95\% without BN and 95.42\% with BN.
 
 \begin{figure}[H]
     \centering
@@ -56,25 +56,26 @@ a similar size (first/last ratio 0.88).
 \subsubsection{Hyper-parameter tuning}
 \label{sec:res-cnn-tuning}
 
-\Cref{tab:cnn-tuning} and \Cref{fig:cnn-tuning} show the tuning runs. The reference
-model reached 98.94\%.
+The GAP reference model reached 98.94\% validation accuracy
+(\Cref{tab:cnn-tuning,fig:cnn-tuning}).
 
 \begin{table}[H]
     \centering
-    \caption{One setting changed per run (reference: Adam, lr $10^{-3}$, batch 64,
-             dropout 0.3, L2 $10^{-4}$, ReLU; 98.94\%).}
+    \caption{Best validation accuracy for the GAP model (seed 42). The runs on the
+             right vary one setting of the reference model, which used Adam at
+             $10^{-3}$, batch size 64, dropout 0.3, L2 weight decay $10^{-4}$ and ReLU.}
     \label{tab:cnn-tuning}
     \begin{adjustbox}{max width=\textwidth}
-    \begin{tabular}{llr@{\hspace{2.5em}}llr}
+    \begin{tabular}{lcr@{\hspace{1.5em}}llr}
         \toprule
-        Group & Setting & Val. acc. & Group & Setting & Val. acc. \\
+        Optimiser & Initial LR & Val. acc. & Other setting & Value & Val. acc. \\
         \midrule
-        Learning rate & $10^{-2}$ & 98.05\% & Batch size & 32  & 98.66\% \\
-                      & $10^{-4}$ & 94.92\% &            & 128 & 98.63\% \\
-        Optimiser     & SGD, no momentum & 85.91\% & Dropout & 0.0 & 98.79\% \\
-                      & SGD, momentum 0.9 & 98.29\% &        & 0.5 & 98.77\% \\
-                      & RMSProp & 98.53\% & L2 & $10^{-3}$ & 98.95\% \\
-                      &         &         & Activation & Leaky ReLU & 99.05\% \\
+        SGD, no momentum  & $10^{-2}$ & 85.91\% & Batch size & 32         & 98.66\% \\
+        SGD, momentum 0.9 & $10^{-2}$ & 98.29\% &            & 128        & 98.63\% \\
+        Adam              & $10^{-2}$ & 98.05\% & Dropout    & 0.0        & 98.79\% \\
+        RMSProp           & $10^{-3}$ & 98.53\% &            & 0.5        & 98.77\% \\
+        Adam (reference)  & $10^{-3}$ & 98.94\% & L2         & $10^{-3}$  & 98.95\% \\
+        Adam              & $10^{-4}$ & 94.92\% & Activation & Leaky ReLU & 99.05\% \\
         \bottomrule
     \end{tabular}
     \end{adjustbox}
@@ -83,20 +84,28 @@ model reached 98.94\%.
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.88\textwidth]{figure/cnn/cnn_tuning_grid.png}
-    \caption{Validation accuracy per epoch for each tuning group.}
+    \caption{Validation accuracy by epoch. Panel (a) compares Adam's initial learning
+             rates. In panel (b), both SGD runs started at 0.01, and RMSProp and
+             Adam started at 0.001.}
     \label{fig:cnn-tuning}
 \end{figure}
 
-The learning rate and the optimiser made the biggest difference. With a learning rate
-of $10^{-2}$, training accuracy stayed below 16\% for the first two epochs, and the
-best result came after the scheduler lowered the rate after epoch 13. With $10^{-4}$, the
-accuracy was still rising after 15 epochs. Plain SGD reached only 85.91\%. Adding
-momentum raised it to 98.29\% \citep{sutskever2013importance}, and Adam did best.
+With Adam at an initial learning rate of $10^{-2}$, training accuracy stayed below
+16\% for the first two epochs. Validation accuracy peaked after the scheduler lowered
+the rate at the end of epoch 13. At $10^{-4}$, accuracy was still rising at epoch 15.
+With the initial learning rate fixed at 0.01, adding momentum to SGD
+\citep{sutskever2013importance} raised best validation accuracy from 85.91\% to
+98.29\%, a gain of 12.38 percentage points. Adam reached 98.05\% at 0.01.
+At 0.001, Adam reached 98.94\% and RMSProp reached 98.53\%.
 
-In the other groups, no setting changed the accuracy by more than 0.31 points. Across
-three seeds, the standard deviation of the reference model is about 0.3 points, so we
-kept the default values. Dropout still helped the loss: without it, the final training loss was
-0.004 and the validation loss was about nine times higher.
+For the Flatten head, adding dropout (rate 0.3) raised best validation accuracy from
+99.02\% to 99.11\% and lowered the minimum validation loss from 0.0334 to 0.0306.
+We kept dropout in the final Flatten model. For the GAP head, the same change raised
+best validation accuracy from 98.79\% to 98.94\%, while the minimum validation loss
+rose from 0.0385 to 0.0490. Changing the batch size, L2 weight decay or activation
+shifted the GAP model's best validation accuracy by at most 0.31 percentage points.
+The reference model's standard deviation across three seeds was about 0.3 points,
+so we kept the defaults for those settings.
 
 We also turned off learning-rate decay and gradient clipping, one at a time and
 together, and ran each case with three seeds. Keeping both gave the best mean accuracy
@@ -107,11 +116,12 @@ validation loss. The gain is small. Without clipping, the results varied the mos
 \subsubsection{Fine-tuning and test results}
 \label{sec:res-cnn-final}
 
-The best run (Flatten head with BN and dropout, 99.11\%) was fine-tuned with a
-learning rate of $10^{-4}$. After two epochs the validation loss fell from 0.0306 to
-0.0205, a drop of 33\%, and the accuracy rose to 99.16\%. We keep the epoch with the
-highest validation accuracy, which was epoch 2. Its validation loss was also the
-lowest.
+We started fine-tuning from the first stage's epoch 13 checkpoint, which had 99.11\%
+validation accuracy and a validation loss of 0.0338. The lowest loss in that stage
+was 0.0306 at epoch 14. At a learning rate of $10^{-4}$, the second stage reached
+its highest validation accuracy (99.16\%) at epoch 2, so we kept those weights.
+That epoch also gave the lowest loss of the second stage (0.0205), a 33\% reduction
+from the first stage's minimum.
 
 \begin{table}[H]
     \centering

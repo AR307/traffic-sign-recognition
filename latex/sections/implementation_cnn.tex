@@ -27,8 +27,9 @@ its weights are in the single dense layer.
 The improved model follows the VGG pattern \citep{simonyan2015very}. It has three
 blocks. Each block has two $3\times3$ convolutions with padding 1, then $2\times2$
 max-pooling and dropout. The number of filters doubles from block to block (32, 64,
-128), and pooling halves the feature map each time ($48\to24\to12\to6$). Two stacked
-$3\times3$ filters see the same area as one $5\times5$ filter but use fewer weights.
+128), and pooling halves the feature map each time ($48\to24\to12\to6$). Two successive
+$3\times3$ convolutions with stride 1 give a $5\times5$ receptive field, with a ReLU
+activation between them in the final model.
 Padding keeps the pixels at the border. Batch Normalisation (BN) after each convolution
 normalises the activations of every channel \citep{ioffe2015batch}. Dropout
 \citep{srivastava2014dropout} randomly switches off activations during training to
@@ -79,11 +80,12 @@ validation accuracy. Each run saves its settings, the loss and accuracy of every
 and a summary row in \texttt{results/experiments.csv}. One run takes 3 to 7 minutes on
 an RTX 4060 Laptop GPU.
 
-We tuned one setting at a time. The reference model is the GAP version with the
-default settings, and each run changes one hyper-parameter. We chose models by
-validation accuracy. The best model was then fine-tuned: training continued from its saved
-weights (\texttt{--init\_from}) for five epochs at a learning rate of $10^{-4}$. In
-total we ran 28 CNN experiments.
+We used the GAP model as the reference for hyper-parameter tuning. We compared SGD
+and Adam at an initial learning rate of 0.01, and RMSProp and Adam at 0.001.
+Among the CNN configurations in our tuning plan trained with standard cross-entropy
+and seed 42, the Flatten model with BN and dropout had the highest validation
+accuracy (99.11\%). We fine-tuned it from its saved weights (\texttt{--init\_from})
+for five epochs at a learning rate of $10^{-4}$. In total we ran 28 CNN experiments.
 
 Two scripts look inside the network. \texttt{src/cnn\_gradients.py} sends ten batches
 through an untrained model, back-propagates the loss and reads

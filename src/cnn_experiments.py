@@ -2,10 +2,11 @@
 CNN experiments for the report (Role B): Baseline -> Improved CNN, hyper-parameter tuning,
 training-strategy ablation and a final fine-tuning step.
 
-Every tuning run changes ONE setting relative to the reference run `B_improved`
-(improved CNN, Adam, lr 0.001, batch 64, dropout 0.3, L2 1e-4, lr decay + gradient clipping on),
-so each difference in the results can be attributed to that setting. The "architecture" group
-adds one design element at a time, from the Week 8 lecture CNN to the improved CNN.
+The architecture runs compare the Week 8 baseline with VGG-style blocks, then vary BatchNorm,
+dropout and the classifier head. The tuning reference is `B_improved` (GAP head, Adam,
+initial lr 0.001, batch 64, dropout 0.3, L2 1e-4, lr decay and gradient clipping).
+At initial lr 0.01, the Adam run from the learning-rate group can be compared with SGD
+with or without momentum. At initial lr 0.001, the optimiser group compares RMSprop and Adam.
 
 Usage:
     python -m src.cnn_experiments --list                  # show the plan, nothing is run
@@ -20,8 +21,9 @@ Usage:
 Extra flags are passed to every training run, e.g. `--deterministic false` for speed.
 Runs that already exist in results/runs/ are skipped (use --force to run them again).
 
-Model selection rule: the final CNN is the run with the highest validation accuracy (the
-fine-tuned model if fine-tuning improves it). Test-set scores are not used for selection.
+For fine-tuning, we selected the CNN with the highest validation accuracy among the planned
+seed-42 runs using standard cross-entropy. We kept the fine-tuned checkpoint when its
+validation accuracy improved.
 """
 import argparse
 import csv
