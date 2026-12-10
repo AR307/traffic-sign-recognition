@@ -9,7 +9,6 @@ Entry point of the program.
     python main.py --train [--model myresnet]   train a model (settings in config.yaml;
                                                 any src.train flag works, e.g. --lr 0.0001)
     python main.py --evaluate                   evaluate on the official test set
-    python main.py --web [--port 8765]          browser demo: the two final models, live
 
 Images given to the GUI / --image should be cropped tightly around the sign, because the
 models are trained on the ROI-cropped GTSRB images.
@@ -97,10 +96,6 @@ def main():
     if "--download" in sys.argv:       # works before torch is installed
         import download_data
         download_data.main()
-        return
-    if "--web" in sys.argv:            # browser demo (demo/server.py has its own flags)
-        from demo.server import main as web_main
-        web_main([a for a in sys.argv[1:] if a != "--web"])
         return
 
     from src.utils import add_common_args

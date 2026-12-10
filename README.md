@@ -82,20 +82,6 @@ python main.py --image my_sign.png --model myresnet
 python main.py --evaluate --weights weights/best_cnn.pt     # final test-set evaluation
 ```
 
-### Browser demo (final models, live)
-
-```bash
-python main.py --web                      # then open http://127.0.0.1:8765
-python main.py --web --port 9000 --no_eval
-```
-
-A presenter-friendly page (`demo/`) that feeds one sign to **the two selected final models side by side**: `weights/best_cnn.pt` (Role B, the fine-tuned CNN, B6) and `weights/best_myresnet.pt` (Role D, MyResNet-32 with LR decay, D4). Each model shows its prediction, confidence and right/wrong mark, its other four candidates and Grad-CAM layer by layer; when a model gets the sign wrong, a switch shows the maps for the true class instead. Images come from the GTSRB test set, the BelgiumTSC set (zero-shot), or an uploaded photo cropped in the browser. English by default, with a 中文 switch.
-
-- Nothing is mocked: the server loads exactly the checkpoints training selected as best (`best_cnn.pt`, `best_myresnet.pt`); if one is missing, its panel is left out. On start-up it scores both on the full GTSRB test set and BelgiumTSC in the background (a few seconds; images cached under `demo/.cache/`); `--no_eval` skips this.
-- Data folders are found under `data/` or `../data/` (`--data_dir`, `--belgium_dir`, `--weights_dir` override them). No extra packages: Python standard library + the project's own `torch`/`Pillow`.
-- Once the start-up scoring is done, `GET /api/results` returns the full comparison as JSON (accuracy and top-5 on both sets, per-class counts, top confusions, agreement, mistakes by confidence band, parameters, latency, throughput).
-- Keys: `N` next sign, `L` switch language.
-
 ---
 
 ## Project structure
