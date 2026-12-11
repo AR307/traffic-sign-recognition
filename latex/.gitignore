@@ -26,11 +26,15 @@ docs_ignore/
 
 # ------------------------------------------------------------
 #  Compiled output
-#  main.pdf is kept and tracked as a rendered demo.
-#  All other PDFs (cover page, rubric, Turnitin) are excluded.
+#  Keep the template sample and vector artwork used by the CNN report.
+#  Compiled documents and other PDFs are excluded.
 # ------------------------------------------------------------
 *.pdf
 !main.pdf
+!figure/cnn/cnn_forward_path.pdf
+!figure/cnn/cnn_sign_trace.pdf
+!figure/cnn/cnn_two_stage_loss.pdf
+!figure/cnn/cnn_speed_errors.pdf
 *.dvi
 
 # ------------------------------------------------------------

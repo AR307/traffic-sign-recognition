@@ -223,7 +223,7 @@ pytest -q                                                     # smoke tests (no 
 ```
 
 ```bash
-# --- CNN (Role B): course-based experiments, one setting changed per run ---
+# CNN (Role B): architecture, hyper-parameter tuning and fine-tuning
 python -m src.cnn_experiments --list                 # plan: 19 runs in 8 groups, with the course topic of each
 python -m src.cnn_experiments --run --dry_run        # print the commands only
 python -m src.cnn_experiments --run --deterministic false   # run all missing runs (~6 min each)
@@ -239,11 +239,13 @@ python -m src.cnn_visualize --weights weights/<final>.pt   # first-layer filters
 python -m src.compare_curves "cnn_*_B_lr0.01_*" "cnn_*_B_improved_*" --labels "lr 0.01,lr 0.001" --out report/figures/lr.png
 ```
 
-| Group | Runs (compared with the reference `B_improved`) | Course topic |
+The tuning runs use the GAP model (`B_improved`) as their reference.
+
+| Group | Settings compared | Course topic |
 |---|---|---|
 | architecture | Week 8 CNN → deeper VGG-style (3×3 stacks, padding) → + BatchNorm → + Dropout → + global average pooling (= improved) | Week 8 lecture; Week 7 (VGG-16, 3×3 filters, BN, GAP); Week 4 (Dropout) |
 | learning_rate | 0.01 / 0.001 / 0.0001 | Lab 5 |
-| optimizer | SGD without momentum, SGD + momentum, RMSProp, Adam | Lecture 5, Lab 5 |
+| optimizer | Initial lr 0.01: SGD with or without momentum and Adam (from the learning-rate group). Initial lr 0.001: RMSprop and Adam. | Lecture 5, Lab 5 |
 | batch_size | 32 / 64 / 128 | Week 6 |
 | dropout | 0 / 0.3 / 0.5 | Week 4 |
 | l2_regularization | 1e-4 / 1e-3 | Week 4 |
@@ -259,7 +261,7 @@ python -m src.compare_curves "cnn_*_B_lr0.01_*" "cnn_*_B_improved_*" --labels "l
 Options of the improved CNN: `--cnn_bn true|false`, `--cnn_head gap|flatten`, `--dropout`, `--cnn_activation relu|leaky_relu`.
 Training options: `--optimizer adam|sgd|rmsprop`, `--lr_scheduler plateau|none`, `--grad_clip 0` (off), `--init_from <checkpoint>` (fine-tuning).
 
-Select the final CNN by **validation accuracy only** (`--report` prints it); evaluate the official test set and BelgiumTSC after tuning.
+For fine-tuning, we selected the CNN with the highest validation accuracy among the planned seed-42 runs using standard cross-entropy. We kept the fine-tuned checkpoint because its validation accuracy improved. The official GTSRB and BelgiumTSC scores are reported separately.
 
 ```bash
 # --- MyResNet: architecture & ablations ---

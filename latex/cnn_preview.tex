@@ -6,20 +6,27 @@
 %  (1 Abstract ... 5 Implementation, 6 Results and Analysis).
 % =============================================================================
 \documentclass{xmum_asg}
+\hypersetup{pdftitle={Recognizing traffic signs with a convolutional neural network},pdfauthor={Tao Ouwen}}
+\setlength{\emergencystretch}{1.5em}
 \begin{document}
+\hypersetup{pageanchor=false}
+\pagestyle{empty}
+\tableofcontents
+\thispagestyle{empty}
+\clearpage
 \pagestyle{fancy}
 \fancyfoot[C]{Page \thepage\ of \pageref{LastMainPage}}
+\setcounter{page}{1}
+\hypersetup{pageanchor=true}
 
 \setcounter{section}{4}
 \section{Implementation}
-\textit{[Shared parts — development environment, data pipeline — and the ResNet part are
-written by other members and go here.]}
 \input{sections/implementation_cnn.tex}
 
 \section{Results and Analysis}
 \input{sections/results_cnn.tex}
-\textit{[ResNet results and the overall model comparison follow here.]}
 
+\clearpage
 \bibliography{refs_cnn}
 \label{LastMainPage}
 \end{document}
