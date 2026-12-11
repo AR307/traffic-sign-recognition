@@ -1,35 +1,4 @@
-% Member C - ResNet report sections
-% Literature review
-\subsection{From Deep Plain CNNs to Small-Image Residual Networks}
-\label{sec:lit-resnet}
-
-Benchmark evaluation of traffic sign classification was standardized by \citet{stallkamp2012man}, who introduced the 43-class German Traffic Sign Recognition Benchmark (GTSRB) and reported an average human test accuracy of $98.84\%$ across low-resolution crops ($15 \times 15$ to $250 \times 250$ pixels) subject to illumination variation, motion blur, and partial occlusion. Early convolutional networks exceeded human performance on GTSRB: \citet{sermanet2011traffic} achieved $98.97\%$--$99.17\%$ using multi-stage CNNs, while \citet{ciresan2012multicolumn} reached $99.46\%$ using a 25-network Multi-Column Deep Neural Network (MCDNN) ensemble. However, averaging 25 independently trained networks incurs heavy computation and memory cost, motivating a single parameter-efficient deep architecture.
-
-In general image recognition, \citet{simonyan2015very} demonstrated through VGG-16 that uniform stacks of small $3 \times 3$ kernels capture rich hierarchical features, yet plain sequential stacks degrade beyond roughly 16--19 layers: repeated multiplication of local partial derivatives along the backpropagation chain rule causes early-layer gradients to shrink rapidly (\emph{vanishing gradient problem}), increasing training error with depth \citep{he2016deep}. Although \citet{ioffe2015batch} introduced Batch Normalization (BN) to normalize channel activations using two learnable parameters ($\gamma, \beta$) per channel, \citet{he2016deep} showed that BN alone cannot prevent depth degradation in 30- to 50-layer plain networks.
-
-To overcome depth degradation, \citet{he2016deep} introduced \textbf{Residual Neural Networks (ResNet)}, adding \emph{skip (shortcut) connections} so stacked layers learn $F(x) = H(x) - x$ and output $H(x) = F(x) + x$. Crucially for small traffic signs, \citet{he2016deep} (Section~4.2) noted that the standard ImageNet ResNet-18 stem ($7 \times 7$ stride-2 convolution plus $3 \times 3$ stride-2 max pooling) over-downsamples small images, and designed a resolution-preserving $3 \times 3$ stride-1 stem across three stages for $32 \times 32$ CIFAR-10 images. For deep stochastic optimization, \citet{kingma2015adam} proposed the adaptive \texttt{Adam} algorithm, while \citet{pascanu2013difficulty} introduced L2 gradient norm clipping to cap large gradient spikes. Finally, \citet{timofte2014multiview} introduced the Belgian Traffic Sign Classification (BelgiumTSC) benchmark, enabling external testing across distinct cameras and national signage (\Cref{tab:lit-resnet}).
-
-\begin{table}[H]
-    \centering
-    \caption{Foundational literature informing our four-stage \texttt{MyResNet} progression.}
-    \label{tab:lit-resnet}
-    \begin{adjustbox}{max width=\textwidth}
-    \begin{tabular}{lllll}
-        \toprule
-        \textbf{Study} & \textbf{Method} & \textbf{Key Result} & \textbf{Strengths \& Limitations} & \textbf{Role in Our 4-Stage Plan} \\
-        \midrule
-        \citet{stallkamp2012man} & GTSRB \& human study & $98.84\%$ human acc. & Official 43-class split; tiny crops \& imbalance & Primary dataset \& $98.84\%$ target baseline \\
-        \citet{ciresan2012multicolumn} & 25-net MCDNN ensemble & $99.46\%$ on GTSRB & Top accuracy, but 25-network compute cost & Motivates single compact backbone $>99\%$ \\
-        \citet{simonyan2015very} & VGG-16 ($3\times 3$ plain CNN) & $7.3\%$ ImageNet top-5 err. & Small $3\times 3$ kernels; degrades past $\sim$19L & Motivates $3\times 3$ blocks \& Stage~3 Plain ablation \\
-        \citet{ioffe2015batch} & Batch Normalization & Faster deep convergence & Normalizes channels ($2C$ params); degrades at 32--50L & Used after every convolution in Stages~1--4 \\
-        \citet{he2016deep} & ResNet-18 \& CIFAR $3\times 3$ stem & $3.57\%$ ImageNet top-5 err. & $7\times 7$ stem over-shrinks $48\times 48$; $3\times 3$ preserves detail & Basis for Stage~1 $\to$ Stage~2 stem \& Stage~3 depth \\
-        \citet{pascanu2013difficulty}; \citet{kingma2015adam} & Grad clipping \& \texttt{Adam} & Stabilizes deep training & Fixed \texttt{Adam} LR oscillates late in training & Basis for Stage~4 (+ LR decay \& grad clipping) \\
-        \citet{timofte2014multiview} & BelgiumTSC dataset & 62 Belgian classes (2,520 test) & Different cameras, weather \& sign variants & Tracks unseen generalization across Stages~1--4 \\
-        \bottomrule
-    \end{tabular}
-    \end{adjustbox}
-\end{table}
-
+% Member C - ResNet experiments
 % Implementation
 \subsection{ResNet Architecture and Implementation}
 \label{sec:impl-resnet}
@@ -105,7 +74,7 @@ During the implementation, all convolution layers are trained with no bias. This
     -\frac{1}{N}\sum_{i=1}^{N}
       \log \frac{e^{z_{i,y_i}}}{\sum_{c=1}^{43}e^{z_{i,c}}}
 \]
-\nocite{paszke2019pytorch,selvaraju2017grad}
+\nocite{paszke2019pytorch,selvaraju2017grad,stallkamp2012man}
 All models share the same training setup and ROI cropping and track-based data slicing. WeightedRandomSampler is used to handle class imbalance. For optimization, Adam with weight decay of 0.0001, a batch size of 64, 15 training epochs, early stopping and L2 gradient norm logging are used. The baseline ResNet-18 model in stage 1 has 11.20M parameters. The improved MyResNet model in stage 2 has 0.70M parameters, much fewer than the baseline.
 
 % Results and analysis
