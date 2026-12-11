@@ -23,3 +23,7 @@ Synced the nine revised Word paragraphs into the Member C section. Preserved the
 ### Separate report documents
 
 Separated the literature review and Member C experiments into independently compiled documents with their own references and automatic section/table numbering. Preserved all prose and reused the existing figures. Compile the literature review with latexmk -xelatex resnet_literature_review.tex from latex/.
+
+### Integration cleanup
+
+Removed the member designation from the experiment source and preview heading. Preserved the subsection structure and body text for integration into the group report.
