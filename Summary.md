@@ -15,3 +15,7 @@ python -m report.plot_member_c --gtsrb ../data/GTSRB --weights weights/myresnet_
 cd latex
 latexmk -xelatex member_c_preview.tex
 ~~~
+
+### Word revision and numerical review
+
+Synced the nine revised Word paragraphs into the Member C section. Preserved the literature review, tables, and existing figures. Checked the four result tables against 17 recorded runs and the official test record, including 111 numeric or missing-value cells. Recompiled and visually checked all 10 pages.

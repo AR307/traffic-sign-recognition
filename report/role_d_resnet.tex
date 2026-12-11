@@ -70,7 +70,7 @@ Residual networks work as the selected classifier in this section. They introduc
 \end{table}
 
 \subsubsection{Model Structure and PyTorch Implementation}
-The standard convolution formula is $W_{\mathrm{out}} = \left\lfloor (W_{\mathrm{in}} - K + 2P)/S \right\rfloor + 1$. Under the default configurations in Stage 1, the early downsampling phase will rapidly shrink an original 48 x 48 input image to 12 x 12, and finally to 2 x 2, which causes its features to be dropped too early. The model cannot learn the tiny details well from the dataset.
+The standard convolution formula is $W_{\mathrm{out}} = \left\lfloor (W_{\mathrm{in}} - K + 2P)/S \right\rfloor + 1$. Under the default configurations in Stage 1a, the early downsampling phase rapidly shrinks an original 48 x 48 input image to 12 x 12, and finally to 2 x 2 (3 x 3 in Stage 1b), which causes its features to be dropped too early. The model cannot learn the tiny details well from the dataset.
 
 The MyResNet model uses a 3 x 3 stem and sets the stride to 1. It can keep the input image at 48 x 48 at first. Even after feature extraction, it still keeps a 12 x 12 size. In order to prevent gradient degradation in deeper networks, a shortcut connection is introduced into each BasicBlock. In addition, each block’s output follows the formula $H(x) = F(x) + x$. It can change the backpropagation gradient into the form below:
 \begin{equation}
@@ -79,7 +79,7 @@ The MyResNet model uses a 3 x 3 stem and sets the stride to 1. It can keep the i
       \left(I + \frac{\partial F(x)}{\partial x}\right)
     \label{eq:resnet-grad}
 \end{equation}
-Because of the identity term I, now gradients can pass directly back to early layers without vanishing. This increases the model’s resistance to gradient vanishing problems as its layers increase. Both BasicBlock and MyResNet are implemented in PyTorch (Paszke et al., 2019). Some of the relevant code is shown below:
+Because of the identity term I, now gradients can pass directly back to early layers. This increases the model’s resistance to gradient vanishing problems as its layers increase. Both BasicBlock and MyResNet are implemented in PyTorch (Paszke et al., 2019). Some of the relevant code is shown below:
 
 \begingroup
 \lstset{
@@ -135,9 +135,9 @@ Table~\ref{tab:s1-s2} and Figure~\ref{fig:s1-s2} show the results of Stage 1 Ima
     \end{tabular}
 \end{table}
 
-The Stage 1b model and the Stage 2 model share the same channel widths and nearly the same number of parameters. The only difference between them is the stem. However, the Stage 2 one raises validation accuracy by 0.89\%, and reduces the minimum training loss by more than half.
+The Stage 1b model and the Stage 2 model share the same channel widths and nearly the same number of parameters. The only difference between them is the stem. The Stage 2 one raises GTSRB validation accuracy by 0.89\%, and reduces the minimum training loss by more than half, while its Belgian accuracy drops from 89.71\% to 84.45\%.
 
-Compared with Stage 1a model (baseline), the Stage 2 model improves GTSRB validation accuracy by 0.39\%. Besides, its Belgian accuracy increases by 3.36\%. This may indicate its better ability in generalization. The stage 2 model also increases efficiency by 16x by reducing the number of parameters to 0.7M.
+Compared with the Stage 1a model (baseline), the Stage 2 model improves GTSRB validation accuracy by 0.39\%. Besides, its Belgian accuracy increases by 3.36\%. The Stage 2 model also increases parameter efficiency by 16x by reducing the number of parameters to 0.7M.
 
 \begin{figure}[H]
     \centering
@@ -147,7 +147,7 @@ Compared with Stage 1a model (baseline), the Stage 2 model improves GTSRB valida
 \end{figure}
 
 \subsubsection{Network Depth Scaling and PlainNet Comparison}
-As mentioned in the previous section, Stage 3 keeps the learning rate unchanged, and no hyperparameter tuning is involved. The only change implemented in this stage is to expand the network depth from 14 layers to 50 layers. To further show the effect of gradient vanishing, two models are trained: MyResNet with shortcuts, and MyResNet without shortcuts (PlainNet). The results are then compared and shown in Table~\ref{tab:s3-depth} and Figure~\ref{fig:s3-depth}.
+As mentioned in the previous section, Stage 3 keeps the learning rate unchanged, and no hyperparameter tuning is involved. The only change implemented in this stage is to expand the network depth from 14 layers to 50 layers. To evaluate the role of shortcuts at different depths, two models are trained: MyResNet with shortcuts, and MyResNet without shortcuts (PlainNet). The results are then compared and shown in Table~\ref{tab:s3-depth} and Figure~\ref{fig:s3-depth}.
 
 \begin{table}[H]
     \centering
@@ -174,7 +174,7 @@ As mentioned in the previous section, Stage 3 keeps the learning rate unchanged,
 
 Two main findings can be observed from Stage 3:\par\nopagebreak[4]
 \begin{enumerate}
-    \item \textbf{Effect of Shortcut Connections:} Without shortcuts, PlainNet’s performance decreases as layer depth increases. Figure~\ref{fig:s3-depth} shows that its validation accuracy drops from 98.97\% (14 layers) to 98.51\% (32 layers) and 97.02\% (50 layers). Its Belgian accuracy also keeps decreasing. This is not due to overfitting, because even after Epoch 14, the 50-layer PlainNet still has a much higher training loss than MyResNet. With shortcuts, MyResNet improves from 98.74\% (14 layers) to 99.25\% (32 layers), and drops slightly to 98.81\% (50 layers). Except for the 14 layers, MyResNet achieves higher accuracy on the GTSRB dataset. Its Belgian accuracy follows a similar pattern and is consistently higher than PlainNet.
+    \item \textbf{Effect of Shortcut Connections:} Without shortcuts, PlainNet’s performance decreases as layer depth increases. Figure~\ref{fig:s3-depth} shows that its validation accuracy drops from 98.97\% (14 layers) to 98.51\% (32 layers) and 97.02\% (50 layers). Its Belgian accuracy also keeps decreasing. This is not due to overfitting, because the 50-layer PlainNet has a much higher training loss than MyResNet (0.0807 vs. 0.0221), showing that it is harder to optimize. With shortcuts, MyResNet improves from 98.74\% (14 layers) to 99.25\% (32 layers), and drops slightly to 98.81\% (50 layers). Except for the 14 layers, MyResNet achieves higher accuracy on the GTSRB dataset. Its Belgian accuracy follows a similar pattern and is consistently higher than PlainNet.
     \item \textbf{Model instability increases as layers get deeper:} For MyResNet, as the layers increase, its accuracy first rises to a peak at 32 layers, then drops at 50 layers. For PlainNet, its accuracy keeps dropping as layers get deeper. This indicates that under a fixed learning rate, the model may get more unstable as layers get deeper. Instead of simply adding more layers, other methods should be applied to increase stability.
 \end{enumerate}
 
@@ -223,9 +223,9 @@ To solve the model instability issue found in the previous section, learning rat
     \end{minipage}
 \end{table}
 
-Based on the results in Table~\ref{tab:s4-opt}, applying gradient clipping alone (Stage 4a) does not contribute much to loss reduction, and its GTSRB validation accuracy drops from 99.25\% to 98.94\%. However, it limits early gradient spikes and improves Belgian accuracy from 89.39\% to 90.13\%. Applying learning rate decay alone (Stage 4b) reduces the learning rate in later epochs, and its best GTSRB validation accuracy stays barely changed. However, its accuracy at Epoch 15 increases from 97.92\% to 99.16\%, and its Belgian accuracy increases from 89.39\% to 90.13\%.
+Based on the results in Table~\ref{tab:s4-opt}, applying gradient clipping alone (Stage 4a) does not contribute much to loss reduction, and its GTSRB validation accuracy drops from 99.25\% to 98.94\%. However, gradient clipping improves Belgian accuracy from 89.39\% to 90.13\%. Applying learning rate decay alone (Stage 4b) reduces the learning rate in later epochs, and its best GTSRB validation accuracy barely changes. However, its accuracy at Epoch 15 increases from 97.92\% to 99.16\% (Figure~\ref{fig:s4-opt}b), and its Belgian accuracy increases from 89.39\% to 90.13\%.
 
-When both methods are applied (Stage 4c), the best GTSRB validation accuracy across all epochs remains barely changed, and Belgian accuracy increases from 89.39\% to 92.44\%. Applying them to other network depths also results in various degrees of improvement.
+When both methods are applied (Stage 4c), the best GTSRB validation accuracy across all epochs barely changes, and Belgian accuracy increases from 89.39\% to 92.44\%. Applying them to other network depths also results in various degrees of improvement.
 
 \begin{figure}[!htb]
     \centering
@@ -262,7 +262,7 @@ Table~\ref{tab:four-stage-summary} contains the results for different models acr
     \end{minipage}
 \end{table}
 
-The selected model reaches 99.11\% accuracy on the test dataset, which is higher than the human benchmark’s accuracy of 98.84\% (Stallkamp et al., 2012), and uses 6x fewer parameters than the baseline standard ResNet-18. The Grad-CAM maps show that the model properly focuses its attention on the correct place where symbols lie inside the traffic signs. When tested on the unseen BelgiumTSC dataset, the selected model’s accuracy reaches 92.44\%, higher than the baseline’s 81.09\%. Analysis of the failed predictions shows that the failure is mainly due to the minor design differences between Belgian and German signs, weathered outdoor signs, and unadjusted GTSRB normalization settings. Overall, the selected model shows great accuracy on the GTSRB test dataset and generalization ability on the BelgiumTSC dataset.
+The selected model reaches 99.11\% accuracy on the test dataset, which is higher than the human benchmark’s accuracy of 98.84\% (Stallkamp et al., 2012), and uses 6x fewer parameters than the baseline standard ResNet-18. On the three test samples shown in Figure~\ref{fig:resnet-gradcam}, the Grad-CAM maps show that the model properly focuses its attention on the correct place where symbols lie inside the traffic signs. When tested on the unseen BelgiumTSC dataset, the selected model’s accuracy reaches 92.44\%, higher than the baseline’s 81.09\%. The remaining errors on BelgiumTSC may be due to the minor design differences between Belgian and German signs, weathered outdoor signs, and unadjusted GTSRB normalization settings. Overall, the selected model shows great accuracy on the GTSRB test dataset and generalization ability on the BelgiumTSC dataset.
 
 \begin{figure}[!htbp]
     \centering
