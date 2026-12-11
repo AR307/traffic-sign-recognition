@@ -26,7 +26,7 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from src.dataset import build_test_loader, norm_stats
 from src.models import build_model
 from src.summary import TESTS, rebuild, save_record
-from src.utils import CLASS_NAMES, count_parameters, get_device
+from src.utils import CLASS_NAMES, count_parameters, get_device, load_config
 
 N_CLASSES = len(CLASS_NAMES)
 
@@ -118,19 +118,35 @@ def plot_errors(errors, cfg, path):
     plt.close(fig)
 
 
-def main():
+def evaluation_config(checkpoint_cfg, config_path=None):
+    """Allow local data/output paths without changing checkpoint preprocessing."""
+    cfg = dict(checkpoint_cfg)
+    if config_path:
+        local_cfg = load_config(config_path)
+        for key in ("data_dir", "results_dir"):
+            if key in local_cfg:
+                cfg[key] = local_cfg[key]
+    return cfg
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Evaluate on the GTSRB test set")
     parser.add_argument("--weights", default="weights/best_cnn.pt")
-    args = parser.parse_args()
+    parser.add_argument("--config", help="override data_dir/results_dir only; model settings come from weights")
+    args = parser.parse_args(argv)
+    if not os.path.isfile(args.weights):
+        parser.exit(1, f"Weights not found: {args.weights}. Train first or download them (see README).\n")
 
     device = get_device()
     model, cfg = load_checkpoint(args.weights, device)
+    cfg = evaluation_config(cfg, args.config)
     test_loader = build_test_loader(cfg)
     if test_loader is None:
         raise FileNotFoundError("GT-final_test.csv not found - run download_data.py first.")
 
     preds, labels, top3, errors, ms = predict_loader(model, test_loader, device)
     all_cls = list(range(N_CLASSES))
+    # Metric definitions: https://scikit-learn.org/stable/modules/model_evaluation.html
     acc = accuracy_score(labels, preds)
     macro_f1 = f1_score(labels, preds, labels=all_cls, average="macro", zero_division=0)
     cm = confusion_matrix(labels, preds, labels=all_cls)
