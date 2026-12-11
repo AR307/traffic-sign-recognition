@@ -13,7 +13,7 @@ val_ratio: 0.2                # validation split, done BY TRACK (no leakage)
 crop_roi: true                # crop the sign using the ROI in the CSV
 augment: true                 # rotation / affine / colour jitter (no flip!)
 balanced_sampling: true       # WeightedRandomSampler for class imbalance
-normalize: gtsrb              # mean/std used to normalise inputs (GTSRB statistics)
+normalize: gtsrb              # legacy constants kept to match existing checkpoints; see src/dataset.py
 num_workers: 2
 
 # ---- model ----

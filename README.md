@@ -31,7 +31,7 @@ The program can train both models, evaluate them on the official test set, and c
 
 ## Final results
 
-Models were selected on the validation split only; the official GTSRB test set (12,630 images) and the BelgiumTSC set (952 images, 20 shared classes) were each evaluated once on the final models.
+The table reports the named final runs on the official GTSRB test set (12,630 images) and BelgiumTSC subset (952 images, 20 represented mapped classes). Earlier model evaluations also exist in the repository history; this table does not establish single-use test access.
 
 | Model | Experiment | Params | Test acc. | Top-3 acc. | Macro-F1 | BelgiumTSC acc. | ms / image |
 |---|---|---|---|---|---|---|---|
@@ -40,7 +40,13 @@ Models were selected on the validation split only; the official GTSRB test set (
 
 Full reports: `results/<experiment>_test_report.txt`, `results/<experiment>_belgium_report.txt`; all CNN tuning runs: `results/cnn_tuning_summary.csv`.
 
-**Weights used by `main.py`:** `weights/best_cnn.pt` (copy of `weights/cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158.pt`) and `weights/best_myresnet.pt` (copy of `weights/myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110.pt`). Weight files are not in git. **TODO (C): add the download link for both files here.**
+**Weights expected by `main.py`:** `weights/best_cnn.pt` (copy of `weights/cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158.pt`) and `weights/best_myresnet.pt` (copy of `weights/myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110.pt`). Weight files are not in git.
+
+**Shared folder provided by the team:** [Google Drive weights folder](https://drive.google.com/drive/folders/13irnSQBUMSWfQjrP7tLpnBf7F7d4qieD?usp=sharing).
+Folder contents have not yet been verified. Confirm the two files correspond to
+the named final experiments before using them. If access is restricted, request
+viewing/downloading permission from the owner. Check that the marker can access
+the folder before submission; a signed-out browser can check public access.
 
 ---
 
@@ -65,9 +71,19 @@ python main.py --download                 # download GTSRB (~350 MB) into data/G
 ```
 
 ```bash
-python main.py --train                    # train the custom CNN (48x48)
-python main.py --train --model myresnet   # train our ResNet (48x48)
+python main.py --train                    # default GAP CNN, not the final Flatten CNN
+python main.py --train --model myresnet   # default ResNet-14, not the final ResNet-32
 ```
+
+The two final-model training recipes are listed in `README.txt`, Step 3. They use
+the committed run configurations, including `deterministic: false`; a rerun can
+produce different scores. The CNN recipe trains a new Flatten model and passes
+that checkpoint into the five-epoch fine-tuning stage.
+
+`main.py --evaluate --weights PATH --config local.yaml` uses `data_dir` and
+`results_dir` from that optional local config. Architecture and preprocessing
+remain those stored in the checkpoint. Missing weights produce a short error
+before evaluation or the GUI starts.
 
 ```bash
 python main.py                                   # GUI: choose an image, see top-3 prediction

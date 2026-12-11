@@ -93,6 +93,7 @@ def set_seed(seed: int, deterministic: bool = True) -> None:
 
 def seed_worker(worker_id: int) -> None:
     """DataLoader worker_init_fn: give every worker a reproducible numpy/random seed."""
+    # Worker seeding pattern: https://docs.pytorch.org/docs/stable/notes/randomness.html#dataloader
     worker_seed = torch.initial_seed() % 2 ** 32
     np.random.seed(worker_seed)
     random.seed(worker_seed)
