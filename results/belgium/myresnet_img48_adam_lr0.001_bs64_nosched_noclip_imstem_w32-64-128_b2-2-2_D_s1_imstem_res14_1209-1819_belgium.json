@@ -1,0 +1,10 @@
+{
+  "experiment": "myresnet_img48_adam_lr0.001_bs64_nosched_noclip_imstem_w32-64-128_b2-2-2_D_s1_imstem_res14_1209-1819",
+  "model": "myresnet",
+  "belgium_images": 952,
+  "mapped_classes": 22,
+  "observed_classes": 20,
+  "shared_classes": 20,
+  "test_loss": 0.5192,
+  "test_acc": 0.8971
+}

@@ -28,6 +28,7 @@ cnn_activation: relu          # cnn improved only: relu | leaky_relu (Week 6)
 resnet_widths: [32, 64, 128]  # channels of each stage
 resnet_blocks: [2, 2, 2]      # residual blocks per stage (depth = 2*sum + 2 layers)
 residual: true                # false = same network WITHOUT skip connections (ablation)
+imagenet_stem: false          # true = original 7x7 stride-2 + 3x3 max-pool stem (baseline check)
 
 # ---- optimisation ----
 epochs: 15

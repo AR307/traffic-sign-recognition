@@ -75,7 +75,7 @@ def build_scheduler(cfg, optimizer):
 # settings that define the network; when fine-tuning they are taken from the checkpoint
 ARCHITECTURE_KEYS = ("model", "img_size", "normalize", "crop_roi", "cnn_variant", "dropout",
                      "cnn_bn", "cnn_head", "cnn_activation", "resnet_widths", "resnet_blocks",
-                     "residual")
+                     "residual", "imagenet_stem")
 
 
 def apply_init_checkpoint(cfg: dict) -> dict:
@@ -219,7 +219,7 @@ def train(cfg: dict) -> str:
         va_loss, va_acc = evaluate_loss_acc(model, val_loader, criterion, device)
         if scheduler is not None:
             scheduler.step(va_loss)
-        lr_now = optimizer.param_groups[0]["lr"]
+        lr_now = optimizer.param_groups[0]["lr"]   # read after scheduler.step(): the rate for the NEXT epoch
         history.append(dict(epoch=epoch, train_loss=round(tr_loss, 4), train_acc=round(tr_acc, 4),
                             val_loss=round(va_loss, 4), val_acc=round(va_acc, 4),
                             grad_norm=round(g_norm, 4), lr=lr_now))
@@ -261,6 +261,7 @@ def train(cfg: dict) -> str:
                    resnet_widths="-".join(map(str, cfg["resnet_widths"])) if cfg["model"] == "myresnet" else "",
                    resnet_blocks="-".join(map(str, cfg["resnet_blocks"])) if cfg["model"] == "myresnet" else "",
                    residual=cfg.get("residual", True) if cfg["model"] == "myresnet" else "",
+                   imagenet_stem=cfg.get("imagenet_stem", False) if cfg["model"] == "myresnet" else "",
                    normalize=cfg.get("normalize", "gtsrb"),
                    amp=use_amp, deterministic=cfg.get("deterministic", True),
                    seed=cfg["seed"], params=n_params, trainable_params=n_trainable,

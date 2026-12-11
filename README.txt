@@ -13,7 +13,7 @@ You can train the models, evaluate them on the official test set, and
 classify your own images through a simple GUI or the command line.
 Grad-CAM heat-maps show which part of the image the model looked at.
 
-Recorded final-model results (official GTSRB test set, 12,630 images):
+Final results (official GTSRB test set, 12,630 images):
   Model       Test accuracy   Macro-F1   BelgiumTSC (952 images)
   cnn         99.33%          0.9912     88.13%
   myresnet    99.11%          0.9872     92.44%
@@ -42,12 +42,16 @@ Recorded final-model results (official GTSRB test set, 12,630 images):
           Download our final weights and put them in the weights/ folder:
             weights/best_cnn.pt        (final CNN)
             weights/best_myresnet.pt   (final ResNet-32)
-          Shared weights folder (provided by the team):
+          ResNet weights folder (provided by the team):
           https://drive.google.com/drive/folders/13irnSQBUMSWfQjrP7tLpnBf7F7d4qieD?usp=sharing
-          If access is restricted, ask the folder owner for viewing/downloading
-          permission. Before submission, check access using the marker's account
-          or a signed-out browser, and confirm the files match the named final
-          experiments in README.md. Folder contents have not yet been verified.
+          Direct ResNet file:
+          https://drive.google.com/file/d/1iwGMVmm6SIyMcMfSeO8r1gePIqLlah_I/view
+          README_WEIGHTS.txt in that folder identifies best_myresnet.pt as the
+          final Stage 4c run. The checkpoint has not been re-evaluated here.
+          CNN weights link: still required from the CNN training owner.
+          The supplied folder contains ResNet checkpoints, not best_cnn.pt.
+          Confirm that the marker can download both files before submission;
+          connected-account access does not establish anonymous access.
           Or train new models yourself (a GPU is recommended). The default
           config trains a GAP CNN or ResNet-14, not the final architectures.
           To follow the recorded final CNN's two-stage recipe, run this single
@@ -119,7 +123,7 @@ J. Stallkamp et al., Neural Networks 32, pp. 323-332, 2012.
 
 7. EXTRA TEST SET: BELGIUMTSC
 -----------------------------
-The recorded final models were also tested on Belgian traffic signs
+The final models were also tested on Belgian traffic signs
 (20 classes shared with GTSRB, 952 images; mapping in class_mapping.csv).
   python -m src.belgium_eval --weights weights/best_cnn.pt
   python -m src.belgium_eval --weights weights/best_myresnet.pt

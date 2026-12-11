@@ -72,7 +72,7 @@ def describe(module: nn.Module) -> str:
 
 def layer_table(model: nn.Module, img_size: int = 48) -> list:
     """One row per layer, in forward order: name, layer, output shape, size formula, params."""
-    rows, hooks, last_size = [], [], [img_size]
+    rows, hooks = [], []
 
     def hook(name):
         def fn(module, inputs, output):

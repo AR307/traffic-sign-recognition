@@ -1,93 +1,57 @@
-% =============================================================================
-%  implementation_cnn.tex  -  Implementation: CNN (Member B)
-%  Use inside \section{Implementation} of main.tex:
-%      \input{sections/implementation_cnn.tex}
-%  Figures: figure/cnn/   References: refs_cnn.bib  (\bibliography{ref,refs_cnn})
-% =============================================================================
-
-\subsection{CNN built from scratch}
+\subsection{Recognizing traffic signs with a convolutional neural network}
 \label{sec:impl-cnn}
+\subsubsection{With the same red ring on both signs, how can you tell a 60 speed limit from an 80 speed limit?}
 
-Traffic signs are recognised by local patterns, such as a red ring, a triangle or the
-digits of a speed limit. A CNN is a good fit for this. Each small filter slides over
-the whole image, so the same detector works at every position. CNNs have been the
-standard approach on GTSRB since the original benchmark
-\citep{ciresan2012multi,stallkamp2012man}. We built our CNN in PyTorch
-\citep{paszke2019pytorch} and trained it from random weights. The model code is in
-\texttt{src/models/cnn.py}, and its comments give the documentation URL of every layer
-and optimiser we used.
+Both the 60 and 80 speed limit signs have a red ring around the edge. To tell them apart, you also need to look at the digits in the middle. We use a convolutional neural network (CNN) to recognize signs of this kind. It moves the same small filter across different positions in the image. This way, the filter can still find a digit or an edge even if it is slightly off-center. We built the network ourselves in PyTorch and trained it from random weights. The training data come from GTSRB, a German traffic sign dataset with 43 sign classes \citep{stallkamp2012man,paszke2019pytorch}.
 
-\subsubsection{Model design}
+We first tried the model from the Week 8 class. It has three convolutional layers and uses no padding at the image edges. Two pooling steps shrink the maps, and a fully connected layer with 64 units comes last.
 
-Our baseline is the CNN from the Week 8 lecture. It has three $3\times3$ convolutions
-without padding, two max-pooling layers, a dense layer of 64 units and a 43-way output.
-For a $48\times48$ input it has 321,323 parameters. The network is shallow, and 82\% of
-its weights are in the single dense layer.
+The final model has three convolutional blocks, as shown in Figure~\ref{fig:cnn-forward}. Each block starts with two $3\times3$ convolutions with one pixel of padding around the edges. Stacking two layers lets each output position use information from a $5\times5$ region of the block's input. After each convolution, we use batch normalization (BN) to adjust the scale of the values, then use ReLU to set negative values to zero. Finally, pooling halves both the width and the height of the map. Deeper in the network, the maps get smaller, but the model keeps more feature maps \citep{simonyan2015very,ioffe2015batch}.
 
-The improved model follows the VGG pattern \citep{simonyan2015very}. It has three
-blocks. Each block has two $3\times3$ convolutions with padding 1, then $2\times2$
-max-pooling and dropout. The number of filters doubles from block to block (32, 64,
-128), and pooling halves the feature map each time ($48\to24\to12\to6$). Two stacked
-$3\times3$ filters see the same area as one $5\times5$ filter but use fewer weights.
-Padding keeps the pixels at the border. Batch Normalisation (BN) after each convolution
-normalises the activations of every channel \citep{ioffe2015batch}. Dropout
-\citep{srivastava2014dropout} randomly switches off activations during training to
-reduce over-fitting. We use a rate of 0.15 in the first two blocks and 0.3 after that.
-
-We tried two classifier heads. The Flatten head passes all $6\times6\times128 = 4{,}608$
-values to a dense layer of 256 units. The global average pooling (GAP) head
-\citep{lin2014network} first averages each channel, which leaves 128 inputs. BN,
-dropout, the head and the activation function are all options of one model class, so
-every model in \Cref{tab:cnn-arch-results} comes from the same code.
-
-\Cref{tab:cnn-final-layers} lists the final model. Output sizes follow
-$O = \lfloor (I-K+2P)/S \rfloor + 1$. A convolution without bias has $K^2C_{in}C_{out}$
-parameters, and each BN layer adds $2C$. The script \texttt{src/cnn\_layers.py}
-computes these values and checks the total against PyTorch.
-
-\begin{table}[H]
+\begin{figure}[htbp]
     \centering
-    \caption{Final CNN for a $48\times48\times3$ input.}
-    \label{tab:cnn-final-layers}
-    \begin{adjustbox}{max width=\textwidth}
-    \begin{tabular}{llr}
+    \includegraphics[width=\linewidth]{figure/cnn/cnn_forward_path.pdf}
+    \caption{After a color image of a traffic sign passes through three convolutional blocks, the model gives each of the 43 classes a score. The dimensions in the figure are given in the order height, width, and number of channels. Dropout is active only during training.}
+    \label{fig:cnn-forward}
+\end{figure}
+
+\subsubsection{Following a no-trucks sign step by step}
+
+Figure~\ref{fig:cnn-sign-trace} uses a photo from the official German test set. We cropped the sign using the bounding box marked in the dataset, then resized it to $48\times48$ pixels. Before the image goes into the model, the red, green, and blue channel values are rescaled in the same way as during training. The model was in test mode when it classified this image.
+
+The model produced the black-and-white images in the bottom row. Each channel holds a feature map that records its response at each position. In the code, \texttt{fmap[0, c]} selects channel $c$ of the first image in the batch. By the third convolutional block, the original $48\times48$ image has become a $6\times6$ grid with 128 values at each position.
+
+The next step is to turn these values into class scores. We tried two approaches. Flatten arranges all $6\times6\times128=4{,}608$ values in order in a single vector and passes them all to the classification layer. Global average pooling (GAP) instead averages the values within each channel, leaving just 128 values \citep{lin2014network}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figure/cnn/cnn_sign_trace.pdf}
+    \caption{Test image \texttt{00000.ppm}. Only channels 0 and 1 are shown after pooling in each convolutional block. Each small image has its own brightness scale, with black at zero and the brightest point at that image's maximum value. The model identified the correct class: no vehicles over 3.5 tonnes.}
+    \label{fig:cnn-sign-trace}
+\end{figure}
+
+\subsubsection{How we trained and selected the model}
+
+A series of photos of the same road sign often includes several very similar shots. We grouped the photos by recording track and kept photos from the same track together. The training set contains 31,379 images and the validation set contains 7,830. We use the training set to train the model and the validation set to choose the model. When training images are sampled, the rarer the class, the more likely any given image from that class is to be selected.
+
+The training script is \texttt{src/train.py}. We take 64 images at a time, calculate scores for each image across 43 classes, then compare them with the true labels to see how far off the predictions are. Loss measures this difference. We use cross-entropy here: the lower the probability the model assigns to the correct class, the higher the loss. The script then works backward to find the direction in which to adjust each weight, and this information is called the gradient. Adam uses the gradients to update the weights \citep{kingma2015adam}. After each training epoch, we check the model on the validation set. The validation images receive no random augmentation. Whenever validation accuracy reaches a new high, we save the weights from that epoch.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Training settings for the final CNN. The learning rate determines the step size for each weight update.}
+    \label{tab:cnn-final-config}
+    \small
+    \begin{tabular}{@{}p{0.23\linewidth}p{0.68\linewidth}@{}}
         \toprule
-        Stage & Layers and output size & Parameters \\
+        {\raggedright Item\par} & {\raggedright Our settings\par} \\
         \midrule
-        Block 1 & 2 $\times$ (Conv $3\times3$, BN, ReLU), MaxPool, Dropout 0.15 $\to$ $24\times24\times32$ & 10,208 \\
-        Block 2 & 2 $\times$ (Conv $3\times3$, BN, ReLU), MaxPool, Dropout 0.15 $\to$ $12\times12\times64$ & 55,552 \\
-        Block 3 & 2 $\times$ (Conv $3\times3$, BN, ReLU), MaxPool, Dropout 0.3 $\to$ $6\times6\times128$ & 221,696 \\
-        Head    & Flatten (4,608), Dense 256, ReLU, Dropout 0.3 & 1,179,904 \\
-        Output  & Dense 43 (logits) & 11,051 \\
-        \midrule
-        Total   & (GAP head instead of Flatten: 331,531) & 1,478,411 \\
+        {\raggedright Images and batches\par} & {\raggedright $48\times48$ color images, 64 per batch. The random seed was fixed at 42.\par} \\
+        {\raggedright Update weights\par} & {\raggedright Use Adam and standard cross-entropy. Weight decay is set to $10^{-4}$.\par} \\
+        {\raggedright Learning rate\par} & {\raggedright The first stage starts at 0.001 and the second at 0.0001. If validation loss does not improve for 3 consecutive epochs, the learning rate is halved for the next epoch (patience = 2).\par} \\
+        {\raggedright Avoid relying too much on particular features\par} & {\raggedright Randomly setting some outputs to zero during training is called Dropout. The rate is set to 15\% for the first two convolutional blocks and 30\% for the third block and the fully connected layer. When the gradients get too large, they are scaled down proportionally until their total norm is 5.\par} \\
+        {\raggedright Training epochs\par} & {\raggedright Train for up to 15 epochs in the first stage, then fine-tune from the selected weights for 5 epochs. Training stops early if validation accuracy does not improve for 5 consecutive epochs.\par} \\
         \bottomrule
     \end{tabular}
-    \end{adjustbox}
 \end{table}
 
-\subsubsection{Training and experiment setup}
-
-All runs use the training loop in \texttt{src/train.py} and the track-based
-train/validation split from the Data set section. The loss is cross-entropy over the
-43 classes. The default settings are Adam \citep{kingma2015adam} with a learning rate
-of $10^{-3}$, batch size 64, L2 weight decay of $10^{-4}$ and up to 15 epochs. The
-learning rate is halved when the validation loss has not improved for two epochs.
-Gradients are clipped to a total norm of 5.0 \citep{pascanu2013difficulty}. Training
-stops after five epochs without improvement, and we keep the weights with the highest
-validation accuracy. Each run saves its settings, the loss and accuracy of every epoch,
-and a summary row in \texttt{results/experiments.csv}. One run takes 3 to 7 minutes on
-an RTX 4060 Laptop GPU.
-
-We tuned one setting at a time. The reference model is the GAP version with the
-default settings, and each run changes one hyper-parameter. We chose models by
-validation accuracy. The GTSRB test set and the BelgiumTSC set were used once, on the
-final model. The best model was then fine-tuned: training continued from its saved
-weights (\texttt{--init\_from}) for five epochs at a learning rate of $10^{-4}$. In
-total we ran 28 CNN experiments.
-
-Two scripts look inside the network. \texttt{src/cnn\_gradients.py} sends ten batches
-through an untrained model, back-propagates the loss and reads
-\texttt{layer.weight.grad.norm()} for every layer. \texttt{src/cnn\_visualize.py}
-collects the feature maps of the first block for one image and picks single channels
-by slicing, for example \texttt{fmap[0, c]}.
+We trained CNNs a total of 28 times. We first compared different architectures, then used the GAP version as the baseline for tuning. Among the candidate models listed in advance for this round, we compared the groups that used a random seed of 42 and standard cross-entropy. The Flatten version had the highest validation accuracy, so we chose it for further fine-tuning. Finally, we used the same fixed weights for separate tests on the official German test set and the Belgian test set.

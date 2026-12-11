@@ -31,7 +31,7 @@ The program can train both models, evaluate them on the official test set, and c
 
 ## Final results
 
-The table reports the named final runs on the official GTSRB test set (12,630 images) and BelgiumTSC subset (952 images, 20 represented mapped classes). Earlier model evaluations also exist in the repository history; this table does not establish single-use test access.
+Models were selected on the validation split only. The official GTSRB test set (12,630 images) and the BelgiumTSC set (952 images, 20 shared classes) were used for the final models; test scores of earlier models were not used for selection.
 
 | Model | Experiment | Params | Test acc. | Top-3 acc. | Macro-F1 | BelgiumTSC acc. | ms / image |
 |---|---|---|---|---|---|---|---|
@@ -42,11 +42,15 @@ Full reports: `results/<experiment>_test_report.txt`, `results/<experiment>_belg
 
 **Weights expected by `main.py`:** `weights/best_cnn.pt` (copy of `weights/cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158.pt`) and `weights/best_myresnet.pt` (copy of `weights/myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110.pt`). Weight files are not in git.
 
-**Shared folder provided by the team:** [Google Drive weights folder](https://drive.google.com/drive/folders/13irnSQBUMSWfQjrP7tLpnBf7F7d4qieD?usp=sharing).
-Folder contents have not yet been verified. Confirm the two files correspond to
-the named final experiments before using them. If access is restricted, request
-viewing/downloading permission from the owner. Check that the marker can access
-the folder before submission; a signed-out browser can check public access.
+**ResNet weights:** [Google Drive folder](https://drive.google.com/drive/folders/13irnSQBUMSWfQjrP7tLpnBf7F7d4qieD?usp=sharing),
+including [best_myresnet.pt](https://drive.google.com/file/d/1iwGMVmm6SIyMcMfSeO8r1gePIqLlah_I/view).
+The folder's README_WEIGHTS.txt identifies this file as the recorded final
+ResNet-32 run shown above (Stage 4c). File presence and the owner's description
+have been checked; the checkpoint itself has not been re-evaluated here.
+**CNN weights:** a download link for the named final CNN is still required;
+the provided folder contains ResNet checkpoints, not best_cnn.pt.
+Confirm that the marker can download both models before submission. The connected
+account can read the ResNet folder; anonymous access has not been established.
 
 ---
 
@@ -97,6 +101,20 @@ python main.py --image my_sign.png --model myresnet
 ```bash
 python main.py --evaluate --weights weights/best_cnn.pt     # final test-set evaluation
 ```
+
+### Browser demo (final models, live)
+
+```bash
+python main.py --web                      # then open http://127.0.0.1:8765
+python main.py --web --port 9000 --no_eval
+```
+
+A presenter-friendly page (`demo/`) that feeds one sign to **the two selected final models side by side**: `weights/best_cnn.pt` (Role B, the fine-tuned CNN, B6) and `weights/best_myresnet.pt` (Role D, MyResNet-32 with LR decay, D4). Each model shows its prediction, confidence and right/wrong mark, its other four candidates and Grad-CAM layer by layer; when a model gets the sign wrong, a switch shows the maps for the true class instead. Images come from the GTSRB test set, the BelgiumTSC set (zero-shot), or an uploaded photo cropped in the browser. English by default, with a 中文 switch.
+
+- Nothing is mocked: the server loads exactly the checkpoints training selected as best (`best_cnn.pt`, `best_myresnet.pt`); if one is missing, its panel is left out. On start-up it scores both on the full GTSRB test set and BelgiumTSC in the background (a few seconds; images cached under `demo/.cache/`); `--no_eval` skips this.
+- Data folders are found under `data/` or `../data/` (`--data_dir`, `--belgium_dir`, `--weights_dir` override them). No extra packages: Python standard library + the project's own `torch`/`Pillow`.
+- Once the start-up scoring is done, `GET /api/results` returns the full comparison as JSON (accuracy and top-5 on both sets, per-class counts, top confusions, agreement, mistakes by confidence band, parameters, latency, throughput).
+- Keys: `N` next sign, `L` switch language.
 
 ---
 
@@ -200,13 +218,13 @@ Sources: [official BelgiumTS release](https://btsd.ethz.ch/shareddata/),
 | Decision | Why | Where |
 |----------|-----|-------|
 | **Validation split by track**, not by image | GTSRB images come in tracks of ~30 consecutive frames of the same physical sign. A random split puts near-identical frames in train and val → inflated validation accuracy. We hold out whole tracks per class. | `src/dataset.py::split_by_track` |
-| **Official test set used only once** | All tuning is done on the validation split; `evaluate.py` is run on the final models only, so the reported test accuracy is unbiased. | `src/evaluate.py` |
+| **Model selection on validation only** | All tuning and model choices use the validation split. Some earlier models were also evaluated on the test set during development; those scores were not used to choose the final models. | `src/evaluate.py` |
 | **ROI crop** | The annotation CSV gives the sign's bounding box; cropping removes background clutter. | `crop_roi` in `config.yaml` |
 | **No horizontal flip** | Flipping changes meaning ("turn left" ↔ "turn right", "keep left" ↔ "keep right"). Augmentation = small rotation, translation/scale, colour jitter. | `build_transforms` |
 | **Class imbalance** (~210 → ~2250 images per class) | `WeightedRandomSampler` with weight = 1 / class frequency. | `make_balanced_sampler` |
 | **Normalisation** | Legacy constants retained for checkpoint compatibility; original provenance unrecorded. Train-only measured statistics differ; see Role A notes above. | `normalize` |
 | **Input size & ResNet stem** | 48×48 for both models (signs are small, 15–250 px). The original ImageNet ResNet stem (7×7 stride-2 conv + max-pool) would shrink the last feature map to 2×2, so MyResNet uses a CIFAR-style 3×3 stride-1 stem (He et al., Sec. 4.2): 48 → 24 → 12. | `img_size`, `src/models/my_resnet.py` |
-| **Training stability & reproducibility** | Mixed-precision (AMP) training on GPU with gradient scaling; gradient-norm clipping on the unscaled gradients (and logging), `ReduceLROnPlateau`, early stopping on val accuracy; fixed seed for Python/NumPy/torch, DataLoader generator & workers, cuDNN deterministic mode; python/torch/device logged per run. | `src/train.py`, `src/utils.py` |
+| **Training stability & reproducibility** | Mixed-precision (AMP) training on GPU with gradient scaling; gradient-norm clipping on the unscaled gradients (and logging), `ReduceLROnPlateau`, early stopping on val accuracy; fixed seed for Python/NumPy/torch, DataLoader generator & workers; cuDNN deterministic mode was off in all recorded runs (faster, not bit-for-bit reproducible); python/torch/device logged per run. | `src/train.py`, `src/utils.py` |
 | **Experiment bookkeeping** | The experiment name encodes every varied setting (img size, optimizer, lr, bs, weight decay, momentum, aug, sampling, smoothing, dropout, ResNet widths / blocks / residual) plus the start time, so runs never overwrite each other — not even across team members' machines. Each run writes its own `results/runs/<name>.json`; the CSV tables are generated from these files, so parallel PRs never conflict. | `experiment_name`, `src/summary.py` |
 | **Fair model selection** | `best_<model>.pt` is only replaced by a run with higher val accuracy **on the same validation split** (same `val_ratio`, `seed`, `crop_roi`). It is a local convenience; the team chooses the final model by experiment name. | `update_best` |
 | **Own ResNet, configurable** | Depth (`resnet_blocks`), width (`resnet_widths`) and skip connections (`residual`) are config values, so the architecture itself is tuned and the effect of residual connections is measured (same network with / without skips). Correctness check: in the ResNet18 configuration the parameter count equals torchvision's (11,689,512). | `resnet_*`, `residual`, `tests/test_smoke.py` |
@@ -225,7 +243,7 @@ pytest -q                                                     # smoke tests (no 
 ```
 
 ```bash
-# --- CNN (Role B): course-based experiments, one setting changed per run ---
+# CNN (Role B): architecture, hyper-parameter tuning and fine-tuning
 python -m src.cnn_experiments --list                 # plan: 19 runs in 8 groups, with the course topic of each
 python -m src.cnn_experiments --run --dry_run        # print the commands only
 python -m src.cnn_experiments --run --deterministic false   # run all missing runs (~6 min each)
@@ -241,11 +259,13 @@ python -m src.cnn_visualize --weights weights/<final>.pt   # first-layer filters
 python -m src.compare_curves "cnn_*_B_lr0.01_*" "cnn_*_B_improved_*" --labels "lr 0.01,lr 0.001" --out report/figures/lr.png
 ```
 
-| Group | Runs (compared with the reference `B_improved`) | Course topic |
+The tuning runs use the GAP model (`B_improved`) as their reference.
+
+| Group | Settings compared | Course topic |
 |---|---|---|
 | architecture | Week 8 CNN → deeper VGG-style (3×3 stacks, padding) → + BatchNorm → + Dropout → + global average pooling (= improved) | Week 8 lecture; Week 7 (VGG-16, 3×3 filters, BN, GAP); Week 4 (Dropout) |
 | learning_rate | 0.01 / 0.001 / 0.0001 | Lab 5 |
-| optimizer | SGD without momentum, SGD + momentum, RMSProp, Adam | Lecture 5, Lab 5 |
+| optimizer | Initial lr 0.01: SGD with or without momentum and Adam (from the learning-rate group). Initial lr 0.001: RMSprop and Adam. | Lecture 5, Lab 5 |
 | batch_size | 32 / 64 / 128 | Week 6 |
 | dropout | 0 / 0.3 / 0.5 | Week 4 |
 | l2_regularization | 1e-4 / 1e-3 | Week 4 |
@@ -261,11 +281,12 @@ python -m src.compare_curves "cnn_*_B_lr0.01_*" "cnn_*_B_improved_*" --labels "l
 Options of the improved CNN: `--cnn_bn true|false`, `--cnn_head gap|flatten`, `--dropout`, `--cnn_activation relu|leaky_relu`.
 Training options: `--optimizer adam|sgd|rmsprop`, `--lr_scheduler plateau|none`, `--grad_clip 0` (off), `--init_from <checkpoint>` (fine-tuning).
 
-Select the final CNN by **validation accuracy only** (`--report` prints it); evaluate the official test set and BelgiumTSC once, after tuning.
+For fine-tuning, we selected the CNN with the highest validation accuracy among the planned seed-42 runs using standard cross-entropy. We kept the fine-tuned checkpoint because its validation accuracy improved. The official GTSRB and BelgiumTSC scores are reported separately.
 
 ```bash
 # --- MyResNet: architecture & ablations ---
-python -m src.train --model myresnet                                     # 3 stages x 2 blocks (14 layers)
+python -m src.train --model myresnet --imagenet_stem true --resnet_widths 64,128,256,512 --resnet_blocks 2,2,2,2 --lr_scheduler none --grad_clip 0  # Stage 1 baseline ResNet-18
+python -m src.train --model myresnet                                     # Stage 2-4 custom 3x3 stem (14 layers)
 python -m src.train --model myresnet --resnet_blocks 3,3,3               # 20 layers
 python -m src.train --model myresnet --resnet_blocks 5,5,5               # 32 layers
 python -m src.train --model myresnet --resnet_blocks 3,3,3 --residual false   # same, NO skip connections

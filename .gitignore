@@ -25,3 +25,6 @@ venv/
 Thumbs.db
 .pytest_cache/
 weights_snapshot_1208/ 
+
+# browser demo: cached 48px test tensors
+demo/.cache/

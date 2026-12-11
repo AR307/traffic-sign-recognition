@@ -30,7 +30,7 @@ class GradCAM:
     """Use as a context manager so the hooks are always removed:
 
         with GradCAM(model, layer) as cam:
-            heatmap, cls, prob = cam(x)
+            heatmap, cls, prob, cam_size = cam(x)
     """
 
     def __init__(self, model, target_layer):
