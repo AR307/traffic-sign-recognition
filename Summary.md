@@ -4,7 +4,7 @@ AIT202 project for GTSRB classification and cross-dataset evaluation on BelgiumT
 
 - src/ contains data loading, training, evaluation, and Grad-CAM. The custom architecture is in src/models/my_resnet.py.
 - demo/ contains the web interface. results/ stores run metadata, training curves, and evaluation metrics.
-- latex/ contains the report template. latex/member_c_preview.tex compiles the experiments from report/role_d_resnet.tex. latex/resnet_literature_review.tex compiles the literature review from report/resnet_literature.tex. Both use report/role_d_references.bib.
+- latex/ contains the report template. latex/member_c_preview.tex compiles the experiments from report/role_c_resnet.tex. latex/resnet_literature_review.tex compiles the literature review from report/resnet_literature.tex. Both use report/role_c_references.bib.
 
 ## 2026-12-11
 
@@ -27,3 +27,7 @@ Separated the literature review and Member C experiments into independently comp
 ### Integration cleanup
 
 Removed the member designation from the experiment source and preview heading. Preserved the subsection structure and body text for integration into the group report.
+
+### Compilation paths
+
+Updated both compilation entry points for the renamed role_c_resnet.tex and role_c_references.bib files. Body text unchanged.
