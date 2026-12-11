@@ -1,10 +1,10 @@
 % Source: report/role_d_resnet.tex
-\subsection{MyResNet Results (Member C: Zheng Minghao)}
+\subsection{MyResNet Results}
 \label{sec:results-resnet}
 
 \pending{C and D: confirm the final checkpoint, stage label, and evaluation record.}
 
-\subsubsection{Stages 1 and 2: Standard and Small Stems (Member C: Zheng Minghao)}
+\subsubsection{Stages 1 and 2: Standard and Small Stems}
 \Cref{tab:s1-s2} and \Cref{fig:s1-s2} compare Stage~1 ImageNet-stem baselines against Stage~2 small-stem \code{MyResNet-14} under fixed \code{Adam} ($\eta=0.001$) with no LR decay and no clipping.
 
 \begin{table}[H]
@@ -34,7 +34,7 @@
 
 \code{D_s1_imstem_res14} and \code{D_s2_res14_raw} share $[32,64,128]$ channels and $\sim 0.70\text{M}$ parameters. Switching solely from the $7\times 7+\text{MaxPool}$ stem to our $3 \times 3$ stride-1 stem raises validation accuracy by \textbf{+0.89\%} ($97.85\% \to 98.74\%$) and more than halves minimum training loss ($0.0364 \to 0.0161$). Against the full $11.20\text{M}$-parameter standard ResNet-18 (\texttt{Stage 1a}), \code{MyResNet-14} improves GTSRB validation accuracy by $+0.39\%$, boosts unseen Belgian accuracy by $+3.36\%$ ($81.09\% \to 84.45\%$), and increases course Parameter Efficiency \textbf{16-fold} from \textbf{8.8 to 140.9} (reaching \textbf{555.4} in the $0.18\text{M}$-parameter narrow variant).
 
-\subsubsection{Stages 2 and 3: Network Depth from 14 to 50 Layers (Member C: Zheng Minghao)}
+\subsubsection{Stages 2 and 3: Network Depth from 14 to 50 Layers}
 Holding training fixed at \code{lr_scheduler=none} and \code{grad_clip=0}, Stage~3 scales depth from 14 to 50 layers with and without skip connections (\Cref{tab:s3-depth} and \Cref{fig:s3-depth}).
 
 \begin{table}[H]
@@ -71,7 +71,7 @@ Two critical findings emerge from Stage~3:
     \item \textbf{Optimization Bottlenecks Exposed at 32--50 Layers:} Under fixed $\eta=0.001$, training loss stalls around $0.016$--$0.022$ and late-epoch overshooting pulls \code{D_s3_res32_raw} down from $99.25\%$ (Epoch~13) to $97.92\%$ (Epoch~15) and \code{D_s3_res50_raw} from $98.81\%$ down to $95.10\%$ ($\text{val\_loss}=0.1616$), while Epoch-1 L2 gradient spikes rise with depth to $5.79$ (32L) and $6.76$ (50L).
 \end{enumerate}
 
-\subsubsection{Stages 3 and 4: Learning-Rate Decay and Clipping (Member C: Zheng Minghao)}
+\subsubsection{Stages 3 and 4: Learning-Rate Decay and Clipping}
 Stage~4 directly targets both Stage~3 bottlenecks through a $2 \times 2$ ablation on 32-layer \code{MyResNet-32} and multi-depth verification (\Cref{tab:s4-opt} and \Cref{fig:s4-opt}).
 
 \begin{table}[H]
@@ -107,7 +107,7 @@ Stage~4 directly targets both Stage~3 bottlenecks through a $2 \times 2$ ablatio
 
 As shown in \Cref{fig:s4-opt}(a), \textbf{gradient clipping alone (\texttt{Stage 4a})} caps early gradient spikes ($6.39 \to 5.0$) and improves Belgian generalization ($89.39\% \to 90.13\%$), whereas \textbf{LR decay (\texttt{Stage 4b})} breaks the $0.019$ fixed-LR loss floor once $\eta$ halves at Epochs~8 and~12, cutting minimum validation loss to \textbf{0.0253} ($99.26\%$ val acc) and eliminating Epoch-15 drop-off ($97.92\% \to 99.16\%$). \textbf{Combining both controls (\texttt{Stage 4c})} achieves a $4.7\times$ reduction in training loss ($0.0194 \to \mathbf{0.0041}$), lifts 50-layer \code{MyResNet-50} from $98.81\% \to \mathbf{99.21\%}$ (cutting Epoch-15 val loss nearly $5\times$ from $0.1616 \to 0.0332$), and boosts external Belgian accuracy to \textbf{92.44\%} ($\text{loss}=0.2815$).
 
-\subsubsection{Four-Stage Summary and Final Tests (Member C: Zheng Minghao)}
+\subsubsection{Four-Stage Summary and Final Tests}
 \Cref{tab:four-stage-summary} summarizes the cumulative progression across all four stages alongside the single unbiased official GTSRB test evaluation ($12,630$ images) on our Stage~4c \code{MyResNet-32} model (matching the team's unified default training strategy).
 
 \begin{table}[H]

@@ -1,0 +1,88 @@
+% =============================================================================
+%  introduction.tex  -  Section 2: Introduction
+% =============================================================================
+
+\subsection{Background and Problem Statement}
+\label{sec:intro-bg}
+
+Reliable perception of road signage is a basic safety requirement for advanced
+driver-assistance systems (ADAS) and autonomous vehicles. Traffic signs convey
+speed limits, right-of-way rules, mandatory directions, and hazard warnings
+through standardized shapes, colors, and pictograms. Even so, reading them
+automatically from vehicle-mounted cameras is far from trivial. Captured signs
+are frequently small, tilted, partially occluded, washed out by glare, or
+blurred by vehicle motion. In the German Traffic Sign Recognition Benchmark
+(GTSRB) \citep{stallkamp2012man}, cropped sign patches span from $15\times 15$ to
+$250\times 250$ pixels across 43 classes, with a steep class imbalance ranging
+from roughly 210 to 2,250 training images per class. Several categories also
+share almost identical outer frames and differ only in fine interior strokes,
+such as 60\,km/h versus 80\,km/h speed limits or triangular warning symbols.
+
+Deep convolutional neural networks have become the standard solution to this
+problem because they learn spatial hierarchies of edges, shapes, and symbols
+directly from pixels. Still, turning a classroom architecture into a trustworthy
+classifier for small traffic signs involves concrete engineering challenges:
+preserving fine spatial detail at low resolution, handling class imbalance
+without distorting test priors, keeping models fast and light enough for
+practical deployment, and verifying that predictions hold up outside the
+training country.
+
+\subsection{Motivation}
+\label{sec:intro-motivation}
+
+Early benchmark leaders on GTSRB surpassed the 98.84\% human recognition rate,
+but often achieved that margin through heavy ensembles. Most notably,
+\citet{ciresan2012multi} averaged 25 independently trained convolutional
+networks to reach 99.46\%, multiplying memory and inference cost. On the other
+hand, applying an off-the-shelf ImageNet backbone such as ResNet-18 directly to
+$48\times 48$ traffic signs is poorly matched to the input scale: its $7\times 7$
+stride-2 convolution and $3\times 3$ max-pooling stem collapse spatial feature
+maps to $2\times 2$ before the classifier while carrying over 11 million
+parameters \citep{he2016deep}.
+
+Two methodological gaps also commonly undermine traffic sign projects. First,
+GTSRB training images are recorded as tracks of roughly 30 consecutive frames of
+the same physical sign. Splitting images randomly places near-duplicate frames
+in both training and validation splits, producing overly optimistic validation
+scores. Second, evaluating solely on GTSRB does not test whether a model has
+memorized German camera characteristics or learned transferable sign features.
+Addressing both evaluation issues, while keeping our networks compact, trained
+from scratch, and inspectable through visual explanations, motivates this
+project.
+
+\subsection{Objectives and Scope}
+\label{sec:intro-objectives}
+
+The aim of this project is to design, train, and systematically compare two
+compact deep learning architectures built from scratch in PyTorch
+\citep{paszke2019pytorch} for 43-class traffic sign classification. Our specific
+objectives are:
+\begin{enumerate}
+    \item \textbf{Build a leak-free data pipeline:} Prepare GTSRB with
+    track-grouped training and validation splitting, bounding-box ROI cropping,
+    label-preserving data augmentation (excluding horizontal flips), and
+    inverse-frequency balanced sampling.
+    \item \textbf{Develop and tune a custom CNN from scratch:} Start from a
+    shallow course baseline CNN and refine it step by step using VGG-style
+    $3\times 3$ blocks, Batch Normalization, Dropout, controlled
+    hyper-parameter tuning, and low-learning-rate fine-tuning.
+    \item \textbf{Design and ablate a small-image ResNet from scratch:}
+    Implement a configurable residual network (\texttt{MyResNet}) tailored to
+    $48\times 48$ inputs with a $3\times 3$ stride-1 stem, and isolate the
+    effects of stem design, network depth (14 to 50 layers), skip connections,
+    learning-rate decay, and gradient clipping.
+    \item \textbf{Evaluate fairly and verify model focus:} Select models strictly
+    on validation performance, report unified test metrics (accuracy, top-3
+    accuracy, macro-F1, parameter efficiency, and inference latency) on the
+    official GTSRB test set, test zero-shot cross-country generalization on
+    shared classes of BelgiumTSC \citep{timofte2014multiview}, and inspect
+    spatial attention using Grad-CAM \citep{selvaraju2017grad} alongside a
+    working CLI, GUI, and dual-model browser demonstration.
+\end{enumerate}
+
+In terms of scope, this project focuses on classification of ROI-cropped traffic
+sign images rather than end-to-end detection in full street scenes, which would
+require a separate object detector upstream. Both models are trained solely on
+GTSRB from random weight initialization without pretrained weights or Belgian
+training data; BelgiumTSC is used strictly as an unseen external evaluation set
+across the 20 represented classes that map to GTSRB categories.

@@ -1,5 +1,5 @@
 % Source: report/role_d_resnet.tex
-\subsection{Residual Networks for Small Images (Member C: Zheng Minghao)}
+\subsection{Residual Networks for Small Images}
 \label{sec:lit-resnet}
 
 Benchmark evaluation of traffic sign classification was standardized by \citet{stallkamp2012man}, who introduced the 43-class German Traffic Sign Recognition Benchmark (GTSRB) and reported an average human test accuracy of $98.84\%$ across low-resolution crops ($15 \times 15$ to $250 \times 250$ pixels) subject to illumination variation, motion blur, and partial occlusion. Early convolutional networks exceeded human performance on GTSRB: \citet{sermanet2011traffic} achieved $98.97\%$--$99.17\%$ using multi-stage CNNs, while \citet{ciresan2012multi} reached $99.46\%$ using a 25-network Multi-Column Deep Neural Network (MCDNN) ensemble. However, averaging 25 independently trained networks incurs heavy computation and memory cost, motivating a single parameter-efficient deep architecture.

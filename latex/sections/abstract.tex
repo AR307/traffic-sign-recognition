@@ -1,0 +1,34 @@
+% =============================================================================
+%  abstract.tex  -  Section 1: Abstract
+% =============================================================================
+
+Traffic sign recognition is a core perception task in driver-assistance and
+autonomous driving systems, where small, blurred, or poorly lit road signs must
+be identified reliably across many visually similar classes. Standard ImageNet
+backbones carry millions of parameters and aggressively downsample low-resolution
+sign crops, while multi-network ensembles incur heavy inference cost. In this
+project, we build and train two compact deep learning models from scratch in
+PyTorch on the 43-class German Traffic Sign Recognition Benchmark (GTSRB). To
+prevent frame leakage from consecutive video tracks, the official 39,209-image
+training set is split by physical sign track into 31,379 training and 7,830
+validation images, with 12,630 official test images held out for final
+evaluation. All inputs are ROI-cropped and resized to $48\times 48$, while
+training additionally applies class-balanced sampling and label-preserving
+augmentation.
+
+The first model is a VGG-style convolutional neural network (1.48M parameters)
+developed from a shallow baseline through 28 controlled tuning experiments and
+low-learning-rate fine-tuning. The second is a 32-layer residual network
+(\texttt{MyResNet-32}, 1.86M parameters) with a resolution-preserving $3\times 3$
+stride-1 stem validated through stem, depth (14 to 50 layers), skip-connection,
+and optimization ablations. On the official GTSRB test set, both models surpass
+the 98.84\% human benchmark: the fine-tuned CNN achieves 99.33\% accuracy
+(99.88\% top-3, 0.9912 macro-F1) at 0.076\,ms/image, while \texttt{MyResNet-32}
+achieves 99.11\% accuracy (99.78\% top-3, 0.9872 macro-F1) at 0.797\,ms/image.
+On zero-shot cross-country testing across 952 images from 20 shared classes in
+BelgiumTSC, however, \texttt{MyResNet-32} generalizes substantially better
+(92.44\%, loss 0.2815) than the CNN (88.13\%, loss 0.9018). Grad-CAM visualizations and a side-by-side interactive demo confirm that both
+models rely on interior sign symbols rather than background clutter. Together,
+these results point to a clear practical trade-off: the custom CNN runs faster
+and edges ahead on in-domain German test signs, whereas \texttt{MyResNet-32}
+transfers more reliably to unseen Belgian signs.

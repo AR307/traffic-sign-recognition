@@ -1,5 +1,7 @@
 % Build from latex/ with XeLaTeX using latexmk -xelatex main.tex.
 \documentclass{xmum_asg}
+\usepackage{array}
+\setlength{\emergencystretch}{1.5em}
 
 \newcommand{\pending}[1]{\par\noindent\emph{[TODO -- #1]}\par}
 \hypersetup{pdftitle={Traffic Sign Recognition with Deep Learning}}
@@ -17,7 +19,7 @@
     \medskip
     {\large AIT202 Methods and Applications of Deep Learning\par}
     \bigskip
-    {\large Cover Page (Member E: Pan Ziliang)\par}
+    {\large Cover Page\par}
     \medskip
     \emph{[TODO -- group ID, member names and student IDs, declaration, and marking rubric.]}
     \vspace*{\fill}
@@ -25,6 +27,7 @@
 }
 
 \pagestyle{empty}
+\setcounter{tocdepth}{2}
 \tableofcontents
 \clearpage
 
@@ -33,35 +36,36 @@
 \pagestyle{fancy}
 \fancyfoot[C]{Page \thepage\ of \pageref{LastMainPage}}
 
-\section{Abstract (Member E: Pan Ziliang)}
-\pending{Write after the final comparison and conclusion are approved.}
+\section{Abstract}
+\input{sections/abstract.tex}
 
-\section{Introduction (Member E: Pan Ziliang)}
-\pending{Project context, motivation, objective, and scope.}
+\section{Introduction}
+\input{sections/introduction.tex}
 
-\section{Literature Review (Member E: Pan Ziliang)}
-\pending{Earlier CNN approaches for traffic sign recognition and their relevance to this project.}
-\input{sections/literature_resnet.tex}
+\section{Literature Review}
+\input{sections/literature_review.tex}
 
-\section{Dataset (Member A: Lin Jiaye)}
+\section{Dataset}
+\label{sec:dataset}
 \pending{Dataset sources, class counts, sample images, and the train, validation, and test splits.}
 
-\section{Implementation (Lin Jiaye, Tao Ouwen, and Zheng Minghao)}
-\subsection{Data Preprocessing and Workflow (Member A: Lin Jiaye)}
+\section{Implementation}
+\subsection{Data Preprocessing and Workflow}
 \pending{Preprocessing, track-based slicing, sampling, and the workflow figure.}
 \input{sections/implementation_cnn.tex}
 \input{sections/implementation_resnet.tex}
 
-\section{Results and Analysis (Member D: Du Zhixuan)}
+\section{Results and Analysis}
 \input{sections/results_cnn.tex}
 \input{sections/results_resnet.tex}
-\subsection{Final Model Comparison and Error Analysis (Member D: Du Zhixuan)}
+\subsection{Final Model Comparison and Error Analysis}
+\label{sec:model-comparison}
 \pending{Comparable test metrics, confusion matrices, representative errors, and limitations.}
 
-\section{Conclusion (Member D: Du Zhixuan)}
+\section{Conclusion}
 \pending{Main findings, limitations, and future work.}
 
-\renewcommand{\refname}{References (Member E: Pan Ziliang)}
+\renewcommand{\refname}{References}
 \renewcommand{\bibsection}{%
     \section*{\refname}%
     \phantomsection
@@ -69,18 +73,27 @@
 }
 \bibliography{refs_cnn,ref}
 
-\section{Group Members' Contributions (Member E: Pan Ziliang)}
-\begin{tabular}{@{}lp{0.54\linewidth}@{}}
-    \toprule
-    Member & Confirmed contribution \\
-    \midrule
-    A -- Lin Jiaye & \emph{[TODO -- contribution summary]} \\
-    B -- Tao Ouwen & \emph{[TODO -- contribution summary]} \\
-    C -- Zheng Minghao & \emph{[TODO -- contribution summary]} \\
-    D -- Du Zhixuan & \emph{[TODO -- contribution summary]} \\
-    E -- Pan Ziliang & \emph{[TODO -- contribution summary]} \\
-    \bottomrule
-\end{tabular}
+\section{Group Members' Contributions}
+\begin{table}[H]
+    \centering
+    \begin{adjustbox}{max width=\textwidth}
+    \begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.52\linewidth}@{}}
+        \toprule
+        \textbf{Group Member} & \textbf{Student ID} & \textbf{Contribution} \\
+        \midrule
+        Lin Jiaye (Role A)     & \emph{[TODO]} & GTSRB and BelgiumTSC data pipeline, track-based train/validation split, ROI preprocessing, class mapping audit, EDA figures, \texttt{main.py}, \texttt{README.txt}, packaging, and Dataset / Data Preprocessing sections. \\
+        \addlinespace[4pt]
+        Tao Ouwen (Role B)     & \emph{[TODO]} & Custom CNN design and implementation from scratch, training loop, 28 tuning and fine-tuning experiments, gradient and feature-map analysis, repository maintenance, and CNN Implementation / Results sections. \\
+        \addlinespace[4pt]
+        Zheng Minghao (Role C) & \emph{[TODO]} & Configurable \texttt{MyResNet} implementation from scratch, stem/depth/residual ablations, dual-model browser demonstration, and ResNet Implementation / Results sections. \\
+        \addlinespace[4pt]
+        Du Zhixuan (Role D)    & \emph{[TODO]} & Unified evaluation pipeline, GTSRB and BelgiumTSC test metrics, confusion matrices, Grad-CAM analysis, Final Model Comparison, Error Analysis, and Conclusion sections. \\
+        \addlinespace[4pt]
+        Pan Ziliang (Role E)   & \emph{[TODO]} & Abstract, Introduction, integrated Literature Review, APA References consolidation, Cover Page and Contributions Table, full-report integration and formatting, and presentation slide assembly. \\
+        \bottomrule
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
 
 \label{LastMainPage}
 \end{document}

@@ -1,10 +1,10 @@
 % Source: report/role_d_resnet.tex
-\subsection{MyResNet Architecture (Member C: Zheng Minghao)}
+\subsection{MyResNet Architecture}
 \label{sec:impl-resnet}
 
 \pending{Insert the architecture diagram and caption.}
 
-\subsubsection{Four-Stage Experiment Design (Member C: Zheng Minghao)}
+\subsubsection{Four-Stage Experiment Design}
 To attribute every performance gain to a single verifiable cause, we construct and evaluate \code{MyResNet} (\code{src/models/my_resnet.py}) in four incremental stages on the shared track-grouped split ($31,379$ train / $7,830$ validation images, \code{seed=42}; \Cref{tab:resnet-roadmap}):
 \begin{enumerate}
     \item \textbf{Stage 1 (Standard ResNet-18 Baseline):} Trains the textbook ImageNet-stem ResNet-18 ($7 \times 7, S=2$ conv + $3 \times 3, S=2$ max-pool, widths $[64,128,256,512]$, blocks $[2,2,2,2]$, $11.20\text{M}$ params) plus a 14-layer ImageNet-stem control under fixed \code{Adam} ($\eta=0.001$) with \emph{no} learning-rate decay and \emph{no} gradient clipping.
@@ -34,7 +34,7 @@ To attribute every performance gain to a single verifiable cause, we construct a
     \end{adjustbox}
 \end{table}
 
-\subsubsection{Dimensions, Gradients, and Code (Member C: Zheng Minghao)}
+\subsubsection{Dimensions, Gradients, and Code}
 By the convolution output formula $W_{\text{out}} = \lfloor (W_{\text{in}} - K + 2P)/S \rfloor + 1$, Stage~1's $7 \times 7, S=2$ conv and $3 \times 3, S=2$ max-pool collapse $48 \times 48 \to 24 \times 24 \to 12 \times 12$ before Stage~1 and down to $2 \times 2$ by Stage~4, destroying fine digit strokes. Our $3 \times 3, S=1, P=1$ stem keeps $W_{\text{out}} = 48$ entering Stage~1 and retains a $12 \times 12$ feature map ($36\times$ more spatial cells than $2 \times 2$) before Global Average Pooling. Inside each \code{BasicBlock}, the shortcut branch $y = \operatorname{ReLU}(F(x) + s(x))$ transforms the chain-rule derivative from a vanishing product $\prod_{\ell} \frac{\partial x_{\ell+1}}{\partial x_{\ell}}$ into an additive highway:
 \begin{equation}
     \frac{\partial \mathcal{L}}{\partial x} = \frac{\partial \mathcal{L}}{\partial H}\left(I + \frac{\partial F(x)}{\partial x}\right),
