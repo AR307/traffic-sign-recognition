@@ -1,0 +1,10 @@
+Date/time: 2026-12-12 16:13:14 +0800 (start) to 2026-12-12 16:13:54 +0800 (end)
+Command (run 3 times, from the repository root): python -m src.compare_models
+Python: 3.13.7 (main, Sep 18 2025, 19:43:45) [MSC v.1944 64 bit (AMD64)]
+PyTorch: 2.15.0+cu134
+Device: cuda
+GPU (nvidia-smi): NVIDIA GeForce RTX 4060 Laptop GPU
+Git HEAD: 7fce6e32f886585dd8bc7c47693380d1eb4f630d
+Weights (seed 1, not committed):
+  weights/best_cnn.pt  5932313 bytes  SHA256 fcb7376e4b043ec3de2fb85b773e9d8975288ef2c1931c418691f490e5e9a59b
+  weights/best_myresnet.pt  7546435 bytes  SHA256 f464f174c9aac3e8073d7829dd0eaa7d1351ca9fea5d3e04c3a93c1b2cba1df7
