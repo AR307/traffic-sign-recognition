@@ -1,5 +1,5 @@
 """
-Our own ResNet implementation for 48x48 traffic-sign images (Role D).
+Our own ResNet implementation for 48x48 traffic-sign images (Role C).
 
 References:
     1. K. He, X. Zhang, S. Ren, and J. Sun, "Deep Residual Learning for Image Recognition",
@@ -7,6 +7,7 @@ References:
     2. AIT202 Week 7 Lecture & Lab Notes (Convolutional Neural Networks & Residual Neural Networks:
        H(x) = F(x) + x, Plain vs. ResNet shortcut connections, Global Average Pooling, and
        CNN/BatchNorm parameter calculation).
+    3. PyTorch nn.Module: https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html
 
 Design notes:
     - Built from scratch using standard PyTorch `nn.Module` layers (`Conv2d`, `BatchNorm2d`,
