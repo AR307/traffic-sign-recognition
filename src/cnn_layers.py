@@ -86,14 +86,16 @@ def layer_table(model: nn.Module, img_size: int = 48) -> list:
                              torch_params=sum(p.numel() for p in module.parameters(recurse=False))))
         return fn
 
-    for name, module in model.named_modules():
-        if isinstance(module, LEAF_TYPES):
-            hooks.append(module.register_forward_hook(hook(name)))
-    model.eval()
-    with torch.no_grad():
-        model(torch.zeros(1, 3, img_size, img_size))
-    for h in hooks:
-        h.remove()
+    try:
+        for name, module in model.named_modules():
+            if isinstance(module, LEAF_TYPES):
+                hooks.append(module.register_forward_hook(hook(name)))
+        model.eval()
+        with torch.no_grad():
+            model(torch.zeros(1, 3, img_size, img_size))
+    finally:
+        for handle in hooks:
+            handle.remove()
     return rows
 
 
