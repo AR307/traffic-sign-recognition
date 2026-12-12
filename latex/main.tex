@@ -9,22 +9,10 @@
 \begin{document}
 
 \hypersetup{pageanchor=false}
-\IfFileExists{docs/cover_page_sample.pdf}{%
-    \includepdf[pages=-]{docs/cover_page_sample.pdf}%
-}{%
-    \begin{titlepage}
-    \centering
-    \vspace*{\fill}
-    {\LARGE\bfseries Traffic Sign Recognition with Deep Learning\par}
-    \medskip
-    {\large AIT202 Methods and Applications of Deep Learning\par}
-    \bigskip
-    {\large Cover Page\par}
-    \medskip
-    \emph{[TODO -- group ID, member names and student IDs, declaration, and marking rubric.]}
-    \vspace*{\fill}
-    \end{titlepage}%
-}
+% Export dl_cp.docx to docs/dl_cp.pdf locally. Keep signed PDFs out of Git.
+\IfFileExists{docs/dl_cp.pdf}{%
+    \includepdf[pages=-]{docs/dl_cp.pdf}%
+}{}
 
 \pagestyle{empty}
 \setcounter{tocdepth}{2}
