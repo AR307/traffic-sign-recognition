@@ -193,7 +193,7 @@ function fitReadings() {
 }
 
 // ------------------------------------------------------------------ final models
-const FAMILY_TITLE = { cnn: "CNN", resnet: "MyResNet" };
+const MODEL_TITLE = { B6: "CNN", C4c: "MyResNet-32 (4c)" };
 function buildFinals() {
   const box = $("#finals");
   const ms = state.meta.models;
@@ -202,7 +202,7 @@ function buildFinals() {
     <article class="final final--${esc(m.family)}" data-code="${esc(m.code)}" data-verdict="none" data-empty="true"
              style="--d:${k * 120}ms" aria-labelledby="final-${k}">
       <header class="final__band">
-        <h3 id="final-${k}">${esc(FAMILY_TITLE[m.family] ?? m.family)}</h3>
+        <h3 id="final-${k}">${esc(MODEL_TITLE[m.code] ?? m.family)}</h3>
       </header>
       <div class="final__read">
         <p class="final__reading"></p>

@@ -31,3 +31,9 @@ Removed the member designation from the experiment source and preview heading. P
 ### Compilation paths
 
 Updated both compilation entry points for the renamed role_c_resnet.tex and role_c_references.bib files. Body text unchanged.
+
+## 2026-12-12
+
+Updated the ResNet implementation and results from the Word draft. Removed both code listings and the lead-in, retaining the equations, five tables and four figures. The standalone report starts at 1.2 and excludes the literature review.
+
+The demo reads checkpoint tags from the saved configuration. Role C uses Stage 4c MyResNet-32 (`res32`, seed 42, gradient clipping 5.0). The browser shows MyResNet-32 (4c). Full demo evaluation: GTSRB 12,518/12,630; BelgiumTSC 880/952. Added paper and PyTorch links to the relevant Python headers.

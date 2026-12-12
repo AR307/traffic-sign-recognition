@@ -11,6 +11,7 @@ Purpose (AIT202 Week 4 Overfitting/Generalization & Week 6 Model Testing):
 Reference:
     R. Timofte, K. Zimmermann, and L. Van Gool, "Multi-view traffic sign detection, recognition,
     and 3D localisation", Machine Vision and Applications, 2014.
+    PyTorch DataLoader: https://docs.pytorch.org/docs/stable/data.html
     Archive: https://btsd.ethz.ch/shareddata/BelgiumTSC/BelgiumTSC_Testing.zip
 
 Usage:

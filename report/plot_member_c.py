@@ -1,4 +1,7 @@
-"""Build the Member C report figures from recorded runs and the Stage 4c checkpoint."""
+"""Build the Member C report figures from recorded runs and the Stage 4c checkpoint.
+
+Grad-CAM: https://arxiv.org/abs/1610.02391
+"""
 
 import argparse
 import csv

@@ -5,6 +5,7 @@ Serves the browser demo in demo/static/ and a small JSON API that runs the two R
 final checkpoints (weights/best_cnn.pt and weights/best_myresnet.pt) on REAL images (official GTSRB test set, BelgiumTSC testing set,
 or an uploaded photo cropped in the browser). Nothing is simulated: every prediction,
 confidence, Grad-CAM map and accuracy comes from a loaded checkpoint.
+Grad-CAM: https://arxiv.org/abs/1610.02391
 
     python -m demo.server                      # http://127.0.0.1:8765
     python -m demo.server --port 8000 --host 0.0.0.0
@@ -51,24 +52,15 @@ TOPK = 5
 CONF_EDGES = [0.0, 0.5, 0.8, 0.95, 0.99, 1.0]
 
 # --------------------------------------------------------------------------- final models
-# The demo runs the two checkpoints training selected as final: weights/best_cnn.pt (Role B)
-# and weights/best_myresnet.pt (Role D). What each one is comes from the tag src/train.py
-# puts in its experiment name; an unknown tag falls back to the experiment name itself.
+# Checkpoint config tags identify the final CNN (Role B) and MyResNet-32 (Role C).
 FINALS = [("cnn", "best_cnn.pt"), ("resnet", "best_myresnet.pt")]
 FAMILY_LABEL = {"cnn": ("Final CNN", "最终 CNN"), "resnet": ("Final ResNet", "最终 ResNet")}
 FINAL_INFO = {
     "B_finetune": dict(code="B6", en_note="Improved CNN, fine-tuned at lr 1e-4",
                        zh_note="改进版 CNN，以 lr 1e-4 微调"),
-    "D_s4_res32_sched": dict(code="D4", en_note="MyResNet-32 with ReduceLROnPlateau",
-                             zh_note="MyResNet-32 + 学习率衰减"),
+    "res32": dict(code="C4c", en_note="Stage 4c: MyResNet-32 with ReduceLROnPlateau and gradient clipping (5.0)",
+                  zh_note="阶段 4c：MyResNet-32 + 学习率衰减 + 梯度裁剪（5.0）"),
 }
-
-TAG_RE = re.compile(r"_((?:B|D)_[A-Za-z0-9_.]+?)_(\d{4}-\d{4})(?:_run(\d+))?$")
-
-
-def experiment_tag(experiment):
-    m = TAG_RE.search(experiment or "")
-    return m.group(1) if m else None
 
 
 def stage_layers(model, cfg):
@@ -131,7 +123,7 @@ class Engine:
             model, cfg = load_checkpoint(path, self.device)
             ckpt = torch.load(path, map_location="cpu", weights_only=False)
             exp = ckpt.get("experiment", os.path.splitext(fname)[0])
-            info = FINAL_INFO.get(experiment_tag(exp), {})
+            info = FINAL_INFO.get(cfg.get("tag"), {})
             for p in model.parameters():
                 p.requires_grad_(True)
             layers = stage_layers(model, cfg)
@@ -139,7 +131,7 @@ class Engine:
             belgium = read_json(os.path.join(results_dir, "belgium", f"{exp}_belgium.json")) or {}
             test = read_json(os.path.join(results_dir, "tests", f"{exp}.json")) or {}
             en, zh = FAMILY_LABEL[family]
-            code = info.get("code", "B" if family == "cnn" else "D")
+            code = info.get("code", "B" if family == "cnn" else "C")
             meta = dict(
                 code=code, family=family,
                 label={"en": en, "zh": zh},
