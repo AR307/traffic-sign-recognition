@@ -1,151 +1,126 @@
-% =============================================================================
-%  literature_review.tex  -  Section 3: Literature Review
-%  Integrates general TSR/CNN literature with the ResNet subsection material
-%  originally drafted in report/role_d_resnet.tex.
-% =============================================================================
+% Section 3: Literature Review (Member E)
+% Incorporates the residual-learning material from report/role_d_resnet.tex.
 
 \subsection{Traffic Sign Recognition Benchmarks and Early CNNs}
 \label{sec:lit-tsr}
 
-Before convolutional networks became standard in computer vision, traffic sign
-recognition pipelines relied on hand-engineered descriptors (typically
-Histograms of Oriented Gradients, HOG, or color histograms) paired with
-conventional classifiers such as Linear Discriminant Analysis (LDA), Random
-Forests, or Support Vector Machines. When \citet{stallkamp2012man} introduced the 43-class
-German Traffic Sign Recognition Benchmark (GTSRB) and established an average
-human test accuracy of 98.84\% across low-resolution crops ($15\times 15$ to
-$250\times 250$ pixels), their benchmark comparison showed that hand-crafted
-features degraded noticeably under heavy shadow, motion blur, and viewpoint
-distortion, whereas learned convolutional features outperformed them by a wide
-margin.
+Early traffic sign classifiers often described an image by its edge
+orientations. On GTSRB, \citet{stallkamp2012man} evaluated both linear
+discriminant analysis (LDA) and random forests on the same histograms of
+oriented gradients (HOG). The two classifiers differed by 0.46 percentage
+points. Both CNN entries outperformed the HOG classifiers, but only the
+ensemble exceeded the average human score (\Cref{tab:lit-review}).
 
-Early convolutional networks quickly crossed the human threshold on GTSRB.
-\citet{sermanet2011traffic} achieved 98.97\%--99.17\% with a multi-scale CNN
-that fed activations from both early and deeper stages directly into the
-classifier, preserving fine local geometry alongside higher-level shape
-features. \citet{ciresan2012multi} reached 99.46\% with a Multi-Column Deep
-Neural Network (MCDNN), combining predictions from 25 independently trained CNNs
-with multiple contrast-normalization pipelines. While MCDNN demonstrated the
-upper bound of convolutional accuracy on GTSRB, running 25 separate networks
-carries high computational and memory overhead. That trade-off motivates
-designing a single compact model capable of clearing the 98.84\% human baseline
-at a fraction of the cost.
+\begin{table}[H]
+    \centering
+    \caption{Final GTSRB competition results from \citet{stallkamp2012man},
+    Table~2. All entries use the same test set.}
+    \label{tab:lit-review}
+    \small
+    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}
+        \toprule
+        \textbf{Approach} & \textbf{Classifier or comparison group} & \textbf{Accuracy} \\
+        \midrule
+        HOG features & LDA (HOG 2) & 95.68\% \\
+                     & Random forest (HOG 2) & 96.14\% \\
+        \addlinespace
+        Learned features & Multi-scale CNN & 98.31\% \\
+                         & Ensemble of 25 CNNs & 99.46\% \\
+        \addlinespace
+        Human recognition & Mean accuracy & 98.84\% \\
+                          & Best individual & 99.22\% \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
 
-Evaluating a classifier on one national dataset, however, leaves open whether it
-has learned general sign semantics or dataset-specific camera cues.
-\citet{timofte2014multiview} introduced the Belgian Traffic Sign Classification
-(BelgiumTSC) archive spanning 62 Belgian sign classes under distinct cameras and
-roadside conditions, and \citet{mathias2013traffic} further analyzed recognition
-performance across European sign benchmarks. Using shared classes in BelgiumTSC
-as an unseen external test set therefore provides a practical check on
-cross-country generalization.
+The multi-scale CNN combined early feature maps, which retain local detail,
+with deeper features that cover a larger part of the sign.
+\citet{sermanet2011traffic} reported 98.97\% during the preliminary round
+and 99.17\% in subsequent experiments on that round's test set. The same
+team's final-round score was 98.31\%. Comparing models across rounds would
+therefore mix different test sets.
 
-\subsection{CNN Building Blocks, Regularization, and Optimization}
+\citet{ciresan2012multi} trained five CNNs for each of five preprocessing
+methods. The individual networks averaged 98.52\% accuracy. Combining
+their predictions raised accuracy to 99.46\% at the cost of evaluating
+25 networks per image. We use the ensemble as a point of reference for
+two single models with fewer than two million parameters each.
+
+\subsection{CNN Design and Optimization}
 \label{sec:lit-cnn-opt}
 
-Beyond early GTSRB architectures, several general advances in deep learning
-directly inform both models in this project. In image classification,
-\citet{simonyan2015very} showed with VGG-16 that stacking uniform $3\times 3$
-convolutional filters achieves the same effective receptive field as larger
-kernels (for example, two $3\times 3$ layers cover a $5\times 5$ region) while
-using fewer parameters and inserting extra ReLU non-linearities. To limit
-overfitting in high-capacity networks, \citet{srivastava2014dropout} proposed
-Dropout, which randomly zeroes a fraction of activations during training so
-units cannot rely on brittle co-adaptations. \citet{lin2014network} introduced
-Global Average Pooling (GAP) as an alternative to flattening feature maps into
-large fully connected layers, cutting parameter counts sharply by averaging each
-spatial channel into a single value before the linear classifier.
+In the VGG architecture, two successive $3\times3$ convolutions with unit
+stride cover a $5\times5$ region \citep{simonyan2015very}. With $C$
+channels throughout, they use $18C^2$ kernel weights compared with
+$25C^2$ for one $5\times5$ convolution and allow an extra nonlinear activation.
 
-Making deeper networks train reliably also requires controlling signal scale and
-parameter updates. \citet{glorot2010understanding} analyzed how repeated matrix
-multiplications across layers cause activation variances and backpropagated
-gradients to shrink or explode at initialization, slowing early-layer learning.
-\citet{ioffe2015batch} reduced internal activation shift with Batch
-Normalization (BN), normalizing each channel across a mini-batch and applying
-two learnable parameters ($\gamma, \beta$) per channel, which speeds up
-convergence and allows higher learning rates. For stochastic optimization,
-\citet{sutskever2013importance} showed that combining careful initialization with
-momentum helps SGD traverse steep ravines in the loss surface, while
-\citet{kingma2015adam} proposed Adam, maintaining per-parameter moving averages
-of first and second gradient moments for faster early convergence. Even with
-adaptive optimizers, deep networks trained from scratch can encounter sudden
-gradient spikes early in training; \citet{pascanu2013difficulty} introduced L2
-gradient norm clipping to rescale updates whenever total gradient norm exceeds a
-fixed ceiling.
+The classifier head also affects which spatial information survives.
+Global average pooling (GAP) summarizes each feature map with one mean
+\citep{lin2014network}. Flattening keeps a separate value at every position.
+For our CNN's $6\times6$ maps with 128 channels, this choice gives the first
+dense layer either 128 or 4,608 inputs. The smaller head saves parameters,
+while the larger head allows the same feature to carry a different weight
+depending on its position within the sign.
 
-Finally, accuracy metrics alone do not verify whether a network focuses on the
-traffic sign itself rather than background artifacts. \citet{selvaraju2017grad}
-proposed Gradient-weighted Class Activation Mapping (Grad-CAM), which weights
-the final convolutional feature maps by their average class-score gradients to
-highlight the spatial regions driving each prediction without altering the
-network structure.
+Initialization affects the scale of activations and gradients across layers
+\citep{glorot2010understanding}. Batch normalization rescales activations
+using mini-batch statistics \citep{ioffe2015batch}. Dropout randomly
+suppresses activations during training to reduce co-adaptation
+\citep{srivastava2014dropout}. We test these two techniques separately.
+
+Momentum combines the current gradient with past updates
+\citep{sutskever2013importance}. Adam also tracks squared gradients to
+adapt the step size for each parameter \citep{kingma2015adam}.
+\citet{pascanu2013difficulty} studied gradient norm clipping in recurrent
+networks. Clipping rescales a gradient whose norm exceeds a threshold, whereas
+learning-rate decay changes the scale of subsequent updates. Testing these
+two controls separately helps distinguish their effects in our CNN and
+residual network experiments.
 
 \subsection{Residual Learning and Adaptation to Small Images}
 \label{sec:lit-resnet}
 
-Although uniform $3\times 3$ stacks \citep{simonyan2015very} and Batch
-Normalization \citep{ioffe2015batch} enable reliable training up to roughly
-16--19 layers, pushing plain sequential networks much deeper runs into a
-different obstacle. \citet{he2016deep} showed that 30- to 50-layer plain
-networks suffer a \emph{degradation problem}: even when BN prevents classic
-vanishing gradients \citep{glorot2010understanding}, both training and
-validation error worsen as depth increases because deep plain stacks have
-difficulty optimizing simple identity mappings.
+In the ImageNet experiments of \citet{he2016deep}, a 34-layer plain network
+had higher training error than its 18-layer counterpart despite healthy
+gradient norms. Adding residual connections reversed the effect of depth.
+The top-1 validation error fell from 27.88\% for ResNet-18 to 25.03\% for
+ResNet-34 under the same ten-crop evaluation. For equal input and output
+dimensions, the shortcut adds
+the input $x$ to the learned residual $F(x)$ before activation. The block
+can preserve its input by learning a residual close to zero. Comparing
+plain and residual networks at each depth tests how much the shortcut
+helps on traffic signs.
 
-To resolve depth degradation, \citet{he2016deep} introduced Residual Neural
-Networks (ResNet), adding skip (shortcut) connections so that stacked layers
-learn a residual mapping $F(x) = H(x) - x$ and output $H(x) = F(x) + x$.
-Because the identity shortcut passes gradients straight through to earlier
-layers during backpropagation, deep residual networks train cleanly where
-equivalent plain networks stall.
+Input resolution raises a separate issue. The input layers, or stem, of
+ImageNet ResNet-18 apply a $7\times7$ stride-2 convolution followed by
+stride-2 max pooling. For CIFAR-10,
+\citet{he2016deep} instead used a $3\times3$ convolution that preserves
+the initial $32\times32$ resolution. On our $48\times48$ crops, the
+ImageNet stem produces a $12\times12$ map, while the small-image stem
+retains $48\times48$. With the same three subsequent stages in our
+14-layer comparison, these maps reach $3\times3$ and $12\times12$,
+respectively, before global pooling (\Cref{tab:s1-s2}).
 
-One point in \citet{he2016deep} (Section~4.2) matters directly for traffic
-signs. The standard ImageNet ResNet-18 stem uses a $7\times 7$ stride-2
-convolution followed by $3\times 3$ stride-2 max pooling, which downsamples
-low-resolution inputs far too early. On $32\times 32$ CIFAR-10 images, and
-similarly on our $48\times 48$ GTSRB crops, four stride-2 stages shrink the
-final feature map to $2\times 2$ and erase fine speed-limit digits. For
-CIFAR-10, \citet{he2016deep} replaced that stem with a resolution-preserving
-$3\times 3$ stride-1 convolution across three stages, retaining spatial detail
-while keeping parameter counts compact.
-
-\subsection{Synthesis and Research Gap}
+\subsection{Synthesis and Cross-Country Evaluation}
 \label{sec:lit-synthesis}
 
-\Cref{tab:lit-review} summarizes the key studies that directly shape our design
-choices across both architectures.
+A high score on GTSRB leaves open how the same classifier will perform
+on signs from another country. The Belgian dataset introduced by
+\citet{timofte2014multiview} provides a useful comparison.
+\citet{mathias2013traffic} identified a key difficulty in comparing the
+benchmarks. BelgiumTSC groups speed limits into one category, while GTSRB
+assigns separate labels to different limits.
 
-\begin{table}[H]
-    \centering
-    \caption{Summary of foundational literature informing our custom CNN and \texttt{MyResNet} designs.}
-    \label{tab:lit-review}
-    \begin{adjustbox}{max width=\textwidth}
-    \begin{tabular}{lllll}
-        \toprule
-        \textbf{Study} & \textbf{Method / Focus} & \textbf{Key Finding} & \textbf{Strengths \& Limitations} & \textbf{Relevance to This Project} \\
-        \midrule
-        \citet{stallkamp2012man} & GTSRB \& human study & 98.84\% human acc. & Standard 43-class split; tiny crops \& class imbalance & Primary dataset \& human accuracy target \\
-        \citet{sermanet2011traffic} & Multi-scale CNN & 98.97\%--99.17\% on GTSRB & Preserves fine detail via multi-stage features & Motivates retaining spatial detail on small signs \\
-        \citet{ciresan2012multi} & 25-net MCDNN ensemble & 99.46\% on GTSRB & Top accuracy, but heavy 25-network compute cost & Motivates single compact models above 99\% \\
-        \citet{simonyan2015very} & VGG-16 ($3\times 3$ CNN) & 7.3\% ImageNet top-5 err. & Compact $3\times 3$ stacks; plain depth degrades past $\sim$19L & Blueprint for custom CNN blocks \& PlainNet baseline \\
-        \citet{ioffe2015batch}; \citet{srivastava2014dropout} & BatchNorm \& Dropout & Faster convergence, less overfit & Stabilizes CNNs; BN alone cannot fix 30--50L plain decay & Core layers in CNN tuning and MyResNet blocks \\
-        \citet{lin2014network} & Global Average Pooling & Cuts head parameters sharply & Compact head; can trade off slight accuracy vs.\ Flatten & Compared directly against Flatten in CNN head ablation \\
-        \citet{he2016deep} & ResNet \& CIFAR $3\times 3$ stem & 3.57\% ImageNet top-5 err. & $7\times 7$ stem over-shrinks $48\times 48$; $3\times 3$ preserves detail & Basis for Stage 1--3 stem, depth \& shortcut ablations \\
-        \citet{kingma2015adam}; \citet{pascanu2013difficulty} & Adam \& L2 grad clipping & Fast, stable deep training & Fixed Adam LR oscillates late; clipping caps early spikes & Shared optimizer, LR decay \& clipping controls \\
-        \citet{timofte2014multiview}; \citet{mathias2013traffic} & BelgiumTSC benchmark & 62 Belgian classes (2,520 test) & Distinct cameras, typography \& roadside conditions & External unseen test set for cross-country transfer \\
-        \citet{selvaraju2017grad} & Grad-CAM localization & Class-discriminative heat-maps & Architecture-agnostic visual check on final conv map & Verifies $12\times 12$ sign-symbol focus in both models \\
-        \bottomrule
-    \end{tabular}
-    \end{adjustbox}
-\end{table}
+We therefore compare the two trained models on the same 952 Belgian
+images. Of the 22 categories mapped to German labels, 20 appear in the
+test set. Some correspondences are approximate. For example, the Belgian
+C23 sign depicts a goods vehicle, while German class~16 specifies a
+3.5-tonne threshold. The comparison measures transfer on this subset of
+signs and excludes the task of distinguishing individual speed limits.
 
-Across these studies, three practical issues stand out for small traffic sign
-classification. High-scoring ensembles \citep{ciresan2012multi} are heavy for
-lightweight deployment, standard ImageNet backbones over-downsample $48\times 48$
-crops \citep{he2016deep}, and single-dataset evaluations rarely pair
-cross-country transfer testing \citep{timofte2014multiview} with visual
-attribution \citep{selvaraju2017grad}. Our project addresses these gaps by
-building and systematically tuning two lightweight architectures from scratch
-(a VGG-style CNN and a small-stem residual network) under one shared,
-track-separated pipeline, then comparing them on in-domain accuracy, speed,
-cross-country generalization, and Grad-CAM focus.
+Per-class errors show which signs account for a difference in accuracy.
+Grad-CAM uses class-score gradients to weight convolutional feature maps
+\citep{selvaraju2017grad}. Its coarse heatmaps help us inspect whether
+the highlighted regions overlap a border, a symbol, or the background
+in a particular image. We use the test predictions to quantify performance
+and the heatmaps to examine individual cases.
