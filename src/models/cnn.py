@@ -1,38 +1,22 @@
-"""
-CNN models built from scratch for 43-class traffic-sign recognition (Role B).
+"""CNNs for 43-class traffic-sign recognition (Role B).
 
-Both models are designed only with concepts taught in AIT202 (Dr. Rutab Marriam):
+`CourseBaselineCNN` follows the Week 8 CIFAR-10 example, adapted to 48x48 RGB
+images and 43 classes. `TrafficSignCNN` uses stacked 3x3 blocks based on the
+Week 7 VGG material. Its BatchNorm, Dropout, classifier-head, and activation
+options are compared in `src.cnn_experiments`.
 
-  baseline  CourseBaselineCNN - the "Simple CNN using CIFAR-10" from the Week 8 lecture
-            (Conv 32 -> MaxPool -> Conv 64 -> MaxPool -> Conv 64 -> Flatten -> Dense 64 -> output),
-            adapted to 48x48 RGB inputs and 43 output classes. No padding, as in the lecture.
+These project implementations use standard PyTorch layers. API references:
+Conv2d https://pytorch.org/docs/stable/generated/torch.nn.Conv2d.html
+MaxPool2d https://pytorch.org/docs/stable/generated/torch.nn.MaxPool2d.html
+BatchNorm2d https://pytorch.org/docs/stable/generated/torch.nn.BatchNorm2d.html
+Dropout https://pytorch.org/docs/stable/generated/torch.nn.Dropout.html
+AdaptiveAvgPool2d https://pytorch.org/docs/stable/generated/torch.nn.AdaptiveAvgPool2d.html
+Linear https://pytorch.org/docs/stable/generated/torch.nn.Linear.html
+ReLU https://pytorch.org/docs/stable/generated/torch.nn.ReLU.html
+LeakyReLU https://pytorch.org/docs/stable/generated/torch.nn.LeakyReLU.html
 
-  improved  TrafficSignCNN    - a deeper VGG-style network (Week 7 lab, VGG-16):
-            3 blocks of two stacked 3x3 convolutions with padding 1, feature-map size halved and the
-            number of filters doubled after every block, plus the following options (each one is an
-            experiment in src/cnn_experiments.py, "step-by-step improvement"):
-              bn         Batch Normalization after every convolution  (Week 7: used in ResNet blocks;
-                         Week 7 parameter table: 2 x C learnable parameters, gamma and beta)
-              dropout    Dropout regularisation                       (Week 4: Regularization)
-              head       "gap" = global average pooling before a small fully connected layer, or
-                         "flatten" = flatten the whole feature map    (Week 7: architecture comparison
-                         table lists Global Average Pooling; Week 7 lecture: fully connected layers on
-                         large inputs need many weights -> more memory and more over-fitting)
-              activation "relu" or "leaky_relu"                       (Week 6: activation functions)
-
-Every layer type used here is a standard PyTorch layer (Week 6: torch.nn building blocks):
-  Conv2d            https://pytorch.org/docs/stable/generated/torch.nn.Conv2d.html
-  MaxPool2d         https://pytorch.org/docs/stable/generated/torch.nn.MaxPool2d.html
-  BatchNorm2d       https://pytorch.org/docs/stable/generated/torch.nn.BatchNorm2d.html
-  Dropout           https://pytorch.org/docs/stable/generated/torch.nn.Dropout.html
-  AdaptiveAvgPool2d https://pytorch.org/docs/stable/generated/torch.nn.AdaptiveAvgPool2d.html
-  Linear            https://pytorch.org/docs/stable/generated/torch.nn.Linear.html
-  ReLU / LeakyReLU  https://pytorch.org/docs/stable/generated/torch.nn.ReLU.html
-                    https://pytorch.org/docs/stable/generated/torch.nn.LeakyReLU.html
-The architectures and the code were written for this project.
-
-Layer-by-layer output sizes and parameter counts (computed with the Week 7 / Week 8 formulas):
-    python -m src.cnn_layers
+Run `python -m src.cnn_layers` to print layer sizes and parameter counts using
+the course formulas.
 """
 import torch.nn as nn
 
@@ -44,9 +28,9 @@ CNN_ACTIVATIONS = ("relu", "leaky_relu")
 def make_activation(name: str) -> nn.Module:
     """Week 6 activation functions. Not in-place, so Grad-CAM hooks can read the outputs."""
     if name == "relu":
-        return nn.ReLU()                       # max(0, x)
+        return nn.ReLU()
     if name == "leaky_relu":
-        return nn.LeakyReLU(0.01)              # small slope for x < 0 ("dying ReLU" problem)
+        return nn.LeakyReLU(0.01)
     raise ValueError(f"cnn_activation must be one of {CNN_ACTIVATIONS}, got {name!r}")
 
 
@@ -57,40 +41,34 @@ def conv_output_size(size: int, kernel: int, padding: int = 0, stride: int = 1) 
 
 # --------------------------------------------------------------------------- baseline
 class CourseBaselineCNN(nn.Module):
-    """Week 8 lecture "Simple CNN using CIFAR-10", adapted to 48x48x3 inputs and 43 classes.
+    """Week 8 "Simple CNN using CIFAR-10", adapted to 48x48 RGB images and 43 classes.
 
-    Lecture model (TensorFlow/Keras):
-        Conv2D(32, 3x3, ReLU) -> MaxPooling2D(2x2) -> Conv2D(64, 3x3, ReLU) -> MaxPooling2D(2x2)
-        -> Conv2D(64, 3x3, ReLU) -> Flatten -> Dense(64, ReLU) -> Dense(10 logits)
-    Here the same layers are written in PyTorch. Keras uses no padding by default, so every
-    3x3 convolution shrinks the feature map by 2 pixels:
-        48x48x3 -> conv 46x46x32 -> pool 23x23x32 -> conv 21x21x64 -> pool 10x10x64
-                -> conv 8x8x64 -> flatten 4,096 -> Dense 64 -> Dense 43
+    The three unpadded 3x3 convolutions and two pooling layers produce an 8x8
+    feature map for a 48x48 input.
     """
 
     def __init__(self, num_classes: int = 43, img_size: int = 48):
         super().__init__()
-        # Feature extraction: convolution (filters learned by back-propagation), ReLU, pooling
+        # Feature extraction follows the Week 8 convolution and pooling sequence.
         self.features = nn.Sequential(
             nn.Conv2d(3, 32, kernel_size=3),          # 3x3 filters, stride 1, no padding
             nn.ReLU(),
-            nn.MaxPool2d(2),                          # keeps the strongest response in each 2x2
+            nn.MaxPool2d(2),
             nn.Conv2d(32, 64, kernel_size=3),
             nn.ReLU(),
             nn.MaxPool2d(2),
             nn.Conv2d(64, 64, kernel_size=3),
-            nn.ReLU(),                                # <- Grad-CAM target (8x8 for 48x48 input)
+            nn.ReLU(),                                # Grad-CAM target for the baseline model
         )
-        # Feature-map size after the layers above, with the Week 8 output-size formula
+        # Calculate the classifier input size with the Week 8 output-size formula.
         size = conv_output_size(img_size, 3) // 2     # conv 1 + pool 1
         size = conv_output_size(size, 3) // 2         # conv 2 + pool 2
         size = conv_output_size(size, 3)              # conv 3
-        # Classification: Flatten turns the 3-D feature maps into a 1-D vector for Dense layers
         self.classifier = nn.Sequential(
             nn.Flatten(),
             nn.Linear(64 * size * size, 64),
             nn.ReLU(),
-            nn.Linear(64, num_classes),               # logits; CrossEntropyLoss applies Softmax
+            nn.Linear(64, num_classes),
         )
 
     def forward(self, x):
@@ -104,14 +82,10 @@ class CourseBaselineCNN(nn.Module):
 
 # --------------------------------------------------------------------------- improved
 def conv_block(in_ch: int, out_ch: int, dropout: float, bn: bool, activation: str) -> nn.Sequential:
-    """VGG-style block (Week 7): two stacked 3x3 convolutions + 2x2 max-pooling + Dropout.
+    """Week 7 VGG-style block with two padded 3x3 convolutions, pooling, and Dropout.
 
-    * Two stride-1 3x3 convolutions give a 5x5 receptive field, with ReLU or Leaky ReLU
-      between them (Week 7 lecture, "Why many CNN architectures use 3x3").
-    * padding=1 keeps the width and height unchanged, so only pooling reduces the size
-      (Week 7 lecture: padding stops the border pixels from being lost).
-    * With BatchNorm the convolution needs no bias, because BatchNorm has its own shift (beta).
-      Without BatchNorm an Identity layer keeps the same layer positions (same parameter names).
+    BatchNorm replaces the convolution bias. Identity layers keep module positions
+    consistent when BatchNorm is disabled.
     """
     return nn.Sequential(
         nn.Conv2d(in_ch, out_ch, 3, padding=1, bias=not bn),
@@ -126,14 +100,10 @@ def conv_block(in_ch: int, out_ch: int, dropout: float, bn: bool, activation: st
 
 
 class TrafficSignCNN(nn.Module):
-    """Improved CNN: 3 VGG-style blocks (32 -> 64 -> 128 filters) + classifier head.
+    """Three VGG-style blocks (32, 64, 128 filters) and a configurable classifier head.
 
-        48x48x3 -> block 1 -> 24x24x32 -> block 2 -> 12x12x64 -> block 3 -> 6x6x128
-                -> head "gap":     global average pooling -> 128 -> Dense 256 -> Dense 43
-                   head "flatten": flatten 6x6x128 = 4,608 -> Dense 256 -> Dense 43
-    As in VGG-16 (Week 7 lab), the feature map is halved and the number of filters doubled
-    after every block. Dropout is lighter in the first two blocks (dropout / 2).
-    The default (bn=True, dropout=0.3, head="gap", activation="relu") is the reference model.
+    For 48x48 inputs, the blocks produce a 6x6x128 feature map. The GAP head
+    reduces it to 128 values. The Flatten head uses all 4,608 values.
     """
 
     def __init__(self, num_classes: int = 43, dropout: float = 0.3, bn: bool = True,
