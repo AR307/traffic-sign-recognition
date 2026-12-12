@@ -1,0 +1,14 @@
+% Member D. Source: report/evaluation_results_and_conclusion.md (cf75e4d).
+\section{Conclusion (Member D)}
+
+Both models' test accuracy was above 99\% on GTSRB. The final CNN was slightly higher than ResNet-32, by 0.22 percentage points, that is, 27 images. But this difference is so tiny that it is less than ResNet-32's own variation after changing the seed, which was at most 0.58 percentage points. So we cannot say which model is better in accuracy.
+
+We checked the first 16 misclassified images of each model. We observed that most of these errors came from images that were hard to identify, because the quality was low (overexposed, too dark, occluded, or hazy). Another part of the errors came from similar signs. We found that none of these 32 errors was a clear image that did not look like the predicted class.
+
+The accuracy of both models fell on BelgiumTSC. Our guess is that the models have learned some features specific to German signs.
+
+We just checked the first 16 misclassified images of each model. In these 16 images, there are several images that seem to be of the same physical sign. So what we observed might not represent all the errors. Also, we only tested on 20 classes (952 images) from BelgiumTSC, and the classes are imbalanced. We also could not verify why the accuracy fell, because our BelgiumTSC evaluation script did not save the predicted classes or the misclassified images. So we can only give possible reasons.
+
+In future work, we could take a look at every misclassified image, not only the first 16. We also need to count signs, not images, since the same sign may appear in many images. Also, we would like to add more Belgian images. We can use images from the BelgiumTSC Training set. One thing to mention: that is not data leakage, since we did not train our models on any Belgian images. We just use the Training set to test. In this way, the classes with few images can get more images. We also need to improve our BelgiumTSC evaluation script, so that it records the predicted classes and stores the misclassified images.
+
+The two models performed very well. Their accuracies on GTSRB were very close. But the final CNN just needed about one fifth of the time ResNet-32 needed per image. So, in terms of sustainability, it may be better to choose the final CNN, since it is faster. In this way, we may save computation resources and energy. One thing to mention: we did not measure the energy use directly.

@@ -1,0 +1,110 @@
+% Member D. Source: report/evaluation_results_and_conclusion.md (cf75e4d).
+
+\subsection{Final Model Comparison and Error Analysis (Member D)}
+\label{sec:model-comparison}
+
+\subsubsection{Overall Results}
+
+Table~\ref{tab:final-model-comparison} reports the evaluation results of the final CNN and ResNet-32 on the GTSRB test set (12,630 images). Both models achieved a test accuracy above 99\%. The final CNN's test accuracy was 99.33\%, with 85 errors. ResNet-32's test accuracy was 99.11\%, with 112 errors. Their top-3 accuracy (99.88\% vs 99.78\%) and macro-F1 (0.9912 vs 0.9872) were also very close. The difference between the two models' test accuracies is only 0.22 percentage points. That is 27 images.
+
+The test results in Table~\ref{tab:final-model-comparison} are from seed 42. We retrained the two models, using seeds 1 and 2. Across the three seeds, ResNet-32's test accuracy changed by at most 0.58 percentage points, and for the final CNN, that number is 0.15 percentage points. In all three runs, the final CNN was higher than ResNet-32 (by 0.22, 0.68, and 0.07 percentage points). However, the difference of 0.22 percentage points in Table~\ref{tab:final-model-comparison} is smaller than ResNet-32's variation of 0.58 percentage points across seeds. The difference is too tiny to support the conclusion that one model is better. Seed 42 was run on a teammate's machine, while seeds 1 and 2 were run on a different machine. In addition, ResNet-32 (seed 42) used a slightly earlier code version (7 December).
+
+The final CNN has 1.48 million parameters, and ResNet-32 has 1.86 million. After 3 runs of the inference speed test, we found that the final CNN took 0.035 to 0.036 ms per image, and ResNet-32 took 0.188 ms. For one batch of 64 images, the final CNN needed about one fifth of the time ResNet-32 spent. The measuring procedure is described in Section~\ref{sec:inference-timing}.
+
+% Source: results/seed_reruns/timing/timing_run{1,2,3}.txt and the seed-42 test reports.
+\begin{table}[!htbp]
+  \centering
+  \caption{Final-model test results (seed 42) and same-device inference timing (seed 1)}
+  \label{tab:final-model-comparison}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Metric & Fine-tuned CNN & ResNet-32 \\
+    \midrule
+    GTSRB test accuracy & 99.33\% & 99.11\% \\
+    GTSRB top-3 accuracy & 99.88\% & 99.78\% \\
+    GTSRB macro-F1 & 0.9912 & 0.9872 \\
+    GTSRB misclassifications & 85 & 112 \\
+    BelgiumTSC test accuracy & 88.13\% & 92.44\% \\
+    Parameters & 1,478,411 & 1,864,779 \\
+    Inference time (ms/image) & 0.035--0.036 & 0.188 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Training Curves}
+
+Figure~\ref{fig:final-training-curves} shows the training and validation curves of the final CNN and ResNet-32. Their convergence speeds cannot be compared directly because their training settings were different. The final CNN was fine-tuned for 5 epochs with an initial learning rate of 0.0001 and already reached about 99.4\% training accuracy at epoch 1. In contrast, ResNet-32 was trained from scratch for 15 epochs with an initial learning rate of 0.001. For the final CNN, both validation loss and validation accuracy were best at epoch 2 (about 0.021 and 99.2\%). After epoch 2, training loss continued to decrease, while validation loss rose to around 0.035 at epoch 4. The y axis covers only a small range, so the change looks big. Actually, the validation accuracy changed by at most 0.35 percentage points. So, there is only a small sign of overfitting for the final CNN.
+
+ResNet-32's training accuracy rose from about 43\% to about 96\% in the first two epochs. From epoch 9, the validation accuracy stayed between 98.4\% and 99.2\%. From epoch 9 to epoch 15, the training loss and the validation loss just went up and down. The validation loss did not keep increasing, so there was no clear sign of overfitting. However, from epoch 9 to epoch 15, the gap between training accuracy and validation accuracy was at most about 1.5 percentage points. In epoch 1, the training accuracy (about 43\%) was lower than the validation accuracy (about 79\%). First, the training accuracy is the average over the full epoch, and in the first half of the epoch the model was still bad. The validation accuracy is measured after the epoch ends. Another reason might be that the images had data augmentation during training, which made them harder to recognise, while the validation images did not. These two points are facts in our code, but we did not measure or verify how much each of them contributes.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.88\linewidth]{../results/cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158_curves.png}\par
+  {\small (a) Fine-tuned CNN\par}
+  \medskip
+  \includegraphics[width=0.88\linewidth]{../results/myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110_curves.png}\par
+  {\small (b) ResNet-32\par}
+  \caption{Training and validation curves for the two final runs}
+  \label{fig:final-training-curves}
+\end{figure}
+
+\subsubsection{Confusion Matrices and Most Confused Pairs}
+
+Figure~\ref{fig:final-confusion-matrices} shows the two models' normalized confusion matrices. Each row is a true class and each column is a predicted class, and the color represents the percentage of the images in this row that were predicted as this column's class. We can see that the diagonal is almost all dark. It means that for almost every class, the models correctly identified most of the images. There are 43 classes in total, so it is hard to see the light cells. So we picked the top 5 confused class pairs of each model and show them in Figure~\ref{fig:final-confused-pairs}. For ResNet-32, the lightest cell on the diagonal is End of speed limit 80 (132 of 150 correct, 88\%), while Keep right has more errors (30), but it does not look lighter in the figure (660 of 690 correct, about 95.7\%). This is because the color represents the percentage, while Figure~\ref{fig:final-confused-pairs} just looks at the number of errors.
+
+The two models did not share the same top error pair. ResNet-32's errors were concentrated in its top pair: Keep right was misclassified as Roundabout in 30 images (about 26.8\% of all its errors), which was more than three times as many as its second pair (8 images). In contrast, the final CNN's errors were more evenly distributed. Its two largest pairs were Speed limit 60 as Speed limit 80 (13 images) and Right-of-way as Beware of ice/snow (12 images). For ResNet-32, these 30 Keep right \(\to\) Roundabout errors may come from the same physical sign with a sticker on it. However, this remains unverified because we visually inspected only 5 of those 30 images. ResNet-32 treated Keep right as Roundabout in all three seeds. The numbers are 30, 24, and 30 images. For the final CNN, the number of Keep right \(\to\) Roundabout errors is at most 6.
+
+\begin{figure}[!htb]
+  \centering
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../results/cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158_confusion.png}\par
+    {\small (a) Fine-tuned CNN\par}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../results/myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110_confusion.png}\par
+    {\small (b) ResNet-32\par}
+  \end{minipage}
+  \caption{Row-normalized confusion matrices on the official GTSRB test set}
+  \label{fig:final-confusion-matrices}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.90\linewidth]{../report/figures/confused_pairs.png}
+  \caption{The five most frequent true-to-predicted class confusions for each final model}
+  \label{fig:final-confused-pairs}
+\end{figure}
+
+\subsubsection{Misclassified Examples}
+
+Figures~\ref{fig:cnn-final-errors} and~\ref{fig:resnet-final-errors} show the first 16 misclassified test images for the final CNN and ResNet-32. These 16 images follow the order of the test set: they are the first 16 errors saved by the evaluation script. Among the final CNN's 16 cases, 11 were visually difficult images (6 overexposed, 3 occluded, and 2 too dark). The remaining 5 involved visually similar classes. Among ResNet-32's 16 cases, 15 were visually difficult (8 occluded, 4 too dark, and 3 hazy and blurry). The remaining one involved visually similar classes. Among the 32 errors, none was a clear image whose true class and predicted class do not look similar. Among these cases, 4 images were misclassified by both models. In addition, some errors may have come from repeated views of the same physical sign. For instance, ResNet-32's 8 occluded cases may come from only 4 signs, but this was not verified from dataset metadata. Because the inspected sample is small, these counts describe only the 16 cases per model. They do not indicate that the final CNN is weaker on overexposed images or that ResNet-32 is weaker on occluded images.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.79\linewidth]{../results/cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158_errors.png}
+  \caption{First 16 GTSRB test errors of the fine-tuned CNN}
+  \label{fig:cnn-final-errors}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.79\linewidth]{../results/myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110_errors.png}
+  \caption{First 16 GTSRB test errors of ResNet-32}
+  \label{fig:resnet-final-errors}
+\end{figure}
+
+\subsubsection{BelgiumTSC Test}
+
+We did not retrain the models on BelgiumTSC. We just tested them on the BelgiumTSC images. We mapped BelgiumTSC's classes to GTSRB's classes. That is 22 classes, and 20 of them actually appear in the BelgiumTSC test set. In total, there are 952 images in these 20 classes. When we tested on the Belgian images, we kept all 43 output classes of the models. So, if a model gave a result that was not one of the 20 classes, it counted as an error. There was one class mapping that was only similar. It is Belgian C23. It maps to GTSRB's Vehicles over 3.5t prohibited. But the Belgian sign does not show the 3.5t limit. In the test set, C23 only has 3 images.
+
+First, we look at the final CNN. Its accuracy on BelgiumTSC was 88.13\% (839/952). Compared with GTSRB, it dropped 11.20 percentage points. For ResNet-32, the accuracy on BelgiumTSC was 92.44\% (880/952), which was lower than its accuracy on GTSRB by 6.67 percentage points. We can guess that the models have learned some features that are German-specific.
+
+Then we analyzed the difference between the two models on BelgiumTSC. We can see ResNet-32 got 41 more images correct than the final CNN. For the Children crossing class (90 images), ResNet-32 got 22 more correct (84 vs 62). That is more than half of the 41.
+
+The classes are imbalanced. Among the 20 classes, there are 6 classes that have fewer than 10 images each, and the 4 largest classes have 541 images in total (56.8\% of the 952). Since the images are not evenly distributed, we need to be careful when we compare the overall accuracy of the two models.
+
+We cannot verify why the accuracy dropped, since our BelgiumTSC evaluation script did not record the predicted classes and did not store the misclassified images.
+
+The results above are from the run with seed 42. We used seed 1 and seed 2 to retrain the models. In these two runs, ResNet-32 just got 2 and 15 more images correct than the final CNN. So we cannot draw the conclusion that ResNet-32 performs better on BelgiumTSC.

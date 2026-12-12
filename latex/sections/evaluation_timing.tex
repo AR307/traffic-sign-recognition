@@ -1,0 +1,5 @@
+% Member D. Source: report/evaluation_results_and_conclusion.md (cf75e4d).
+\subsection{Inference Timing (Member D)}
+\label{sec:inference-timing}
+
+Inference time was measured on a Windows laptop, using an NVIDIA RTX 4060 Laptop GPU and PyTorch 2.15.0. The inputs were randomly generated images of size $3\times48\times48$, and the batch size was 64. We ran \texttt{torch.cuda.synchronize()} before starting the timer and before stopping it. In this way, the time includes the full GPU computation. First, we ran each model 10 times as a warm-up. Then, we started the timer and ran it 100 times, 6,400 images in total. We repeated this 3 times. In this speed test, we used the weights trained with seed 1. They have the same structure as the final models. The speed depends on the structure, not the values of the weights. In the evaluation reports, the final CNN took 0.076 ms per image and ResNet-32 took 0.797 ms. The two numbers were measured in two separate runs, and the conditions were not controlled. So we measured both models again, in the same run and on the same machine. In this report, we just use the new numbers.
