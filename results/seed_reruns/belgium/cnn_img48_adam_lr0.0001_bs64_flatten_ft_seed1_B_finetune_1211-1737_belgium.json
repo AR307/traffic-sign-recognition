@@ -1,0 +1,10 @@
+{
+  "experiment": "cnn_img48_adam_lr0.0001_bs64_flatten_ft_seed1_B_finetune_1211-1737",
+  "model": "cnn",
+  "belgium_images": 952,
+  "mapped_classes": 22,
+  "observed_classes": 20,
+  "shared_classes": 20,
+  "test_loss": 0.6639,
+  "test_acc": 0.9034
+}

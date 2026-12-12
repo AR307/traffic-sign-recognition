@@ -1,0 +1,2 @@
+[BelgiumTSC audit] archive_images=2520, archive_images_match_expected=True, csv_rows=2534, duplicate_csv_rows=14, missing_unique_images=0, mapped_categories=22, observed_mapped_categories=20, mapped_images=952, mapped_subset_matches_expected=True
+[BelgiumTSC] cnn_img48_adam_lr0.0001_bs64_flatten_ft_seed1_B_finetune_1211-1737: loss=0.6639, acc=0.9034 (860/952)
