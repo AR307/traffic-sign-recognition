@@ -1,0 +1,8 @@
+Model: myresnet_img48_adam_lr0.001_bs64_seed2_w32-64-128_b5-5-5_res32_1211-1749  (myresnet, img_size 48, file weights/myresnet_img48_adam_lr0.001_bs64_seed2_w32-64-128_b5-5-5_res32_1211-1749.pt)
+Test images: 12630
+Test accuracy:  0.9911
+Top-3 accuracy: 0.9978
+Macro F1:       0.9882
+Parameters:     1,864,779
+Inference:      0.193 ms / image on cuda (batch 64)
+Report saved in results/

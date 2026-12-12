@@ -1,0 +1,8 @@
+Model: cnn_img48_adam_lr0.0001_bs64_flatten_ft_seed1_B_finetune_1211-1737  (cnn, img_size 48, file weights/cnn_img48_adam_lr0.0001_bs64_flatten_ft_seed1_B_finetune_1211-1737.pt)
+Test images: 12630
+Test accuracy:  0.9921
+Top-3 accuracy: 0.9986
+Macro F1:       0.9892
+Parameters:     1,478,411
+Inference:      0.064 ms / image on cuda (batch 64)
+Report saved in results/

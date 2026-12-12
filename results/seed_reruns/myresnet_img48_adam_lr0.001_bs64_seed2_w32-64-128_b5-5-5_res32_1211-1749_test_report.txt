@@ -1,0 +1,69 @@
+Model: myresnet_img48_adam_lr0.001_bs64_seed2_w32-64-128_b5-5-5_res32_1211-1749  (myresnet, img_size 48, file weights/myresnet_img48_adam_lr0.001_bs64_seed2_w32-64-128_b5-5-5_res32_1211-1749.pt)
+Test images: 12630
+Test accuracy:  0.9911
+Top-3 accuracy: 0.9978
+Macro F1:       0.9882
+Parameters:     1,864,779
+Inference:      0.193 ms / image on cuda (batch 64)
+
+Most confused pairs (true -> predicted : count):
+  38 Keep right                               -> 40 Roundabout mandatory                    : 30
+   6 End of speed limit (80km/h)              ->  5 Speed limit (80km/h)                    : 14
+   8 Speed limit (120km/h)                    ->  5 Speed limit (80km/h)                    : 10
+  22 Bumpy road                               -> 25 Road work                               : 9
+  11 Right-of-way at next intersection        -> 30 Beware of ice/snow                      : 6
+  12 Priority road                            -> 32 End of all speed and passing limits     : 6
+   3 Speed limit (60km/h)                     ->  5 Speed limit (80km/h)                    : 6
+  31 Wild animals crossing                    -> 23 Slippery road                           : 4
+  22 Bumpy road                               -> 12 Priority road                           : 3
+  12 Priority road                            -> 25 Road work                               : 2
+
+                                         precision    recall  f1-score   support
+
+                   Speed limit (20km/h)     1.0000    1.0000    1.0000        60
+                   Speed limit (30km/h)     0.9972    1.0000    0.9986       720
+                   Speed limit (50km/h)     0.9973    0.9960    0.9967       750
+                   Speed limit (60km/h)     1.0000    0.9867    0.9933       450
+                   Speed limit (70km/h)     1.0000    0.9955    0.9977       660
+                   Speed limit (80km/h)     0.9502    0.9984    0.9737       630
+            End of speed limit (80km/h)     1.0000    0.9000    0.9474       150
+                  Speed limit (100km/h)     1.0000    1.0000    1.0000       450
+                  Speed limit (120km/h)     1.0000    0.9778    0.9888       450
+                             No passing     1.0000    1.0000    1.0000       480
+      No passing for vehicles over 3.5t     1.0000    1.0000    1.0000       660
+      Right-of-way at next intersection     1.0000    0.9857    0.9928       420
+                          Priority road     0.9942    0.9855    0.9898       690
+                                  Yield     0.9972    0.9958    0.9965       720
+                                   Stop     0.9963    1.0000    0.9982       270
+                            No vehicles     1.0000    0.9905    0.9952       210
+          Vehicles over 3.5t prohibited     1.0000    1.0000    1.0000       150
+                               No entry     1.0000    0.9972    0.9986       360
+                        General caution     0.9974    0.9923    0.9949       390
+            Dangerous curve to the left     0.9836    1.0000    0.9917        60
+           Dangerous curve to the right     0.9890    1.0000    0.9945        90
+                           Double curve     0.9890    1.0000    0.9945        90
+                             Bumpy road     1.0000    0.9000    0.9474       120
+                          Slippery road     0.9740    1.0000    0.9868       150
+              Road narrows on the right     1.0000    0.9889    0.9944        90
+                              Road work     0.9756    0.9979    0.9866       480
+                        Traffic signals     0.9945    1.0000    0.9972       180
+                            Pedestrians     0.9836    1.0000    0.9917        60
+                      Children crossing     1.0000    1.0000    1.0000       150
+                      Bicycles crossing     1.0000    1.0000    1.0000        90
+                     Beware of ice/snow     0.9554    1.0000    0.9772       150
+                  Wild animals crossing     1.0000    0.9852    0.9925       270
+    End of all speed and passing limits     0.9091    1.0000    0.9524        60
+                       Turn right ahead     1.0000    1.0000    1.0000       210
+                        Turn left ahead     1.0000    1.0000    1.0000       120
+                             Ahead only     1.0000    1.0000    1.0000       390
+                   Go straight or right     0.9917    1.0000    0.9959       120
+                    Go straight or left     1.0000    1.0000    1.0000        60
+                             Keep right     0.9970    0.9565    0.9763       690
+                              Keep left     1.0000    1.0000    1.0000        90
+                   Roundabout mandatory     0.7479    0.9889    0.8517        90
+                      End of no passing     1.0000    1.0000    1.0000        60
+End of no passing by vehicles over 3.5t     1.0000    1.0000    1.0000        90
+
+                               accuracy                         0.9911     12630
+                              macro avg     0.9865    0.9911    0.9882     12630
+                           weighted avg     0.9919    0.9911    0.9913     12630
