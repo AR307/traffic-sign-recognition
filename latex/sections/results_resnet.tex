@@ -1,131 +1,163 @@
-% Source: report/role_d_resnet.tex
-\subsection{MyResNet Results}
+% Source: report/role_c_resnet.tex (Member C)
+\subsection{Results and Analysis on ResNet}
 \label{sec:results-resnet}
+To correctly evaluate the models' performance and generalization ability, the models are tested on both the GTSRB validation set and the BelgiumTSC dataset. The models are never trained on the BelgiumTSC dataset, so it is suitable for testing their generalization ability.
 
-\pending{C and D: confirm the final checkpoint, stage label, and evaluation record.}
-
-\subsubsection{Stages 1 and 2: Standard and Small Stems}
-\Cref{tab:s1-s2} and \Cref{fig:s1-s2} compare Stage~1 ImageNet-stem baselines against Stage~2 small-stem \code{MyResNet-14} under fixed \code{Adam} ($\eta=0.001$) with no LR decay and no clipping.
+\subsubsection{Standard ResNet-18 Baseline Against MyResNet-14}
+Table~\ref{tab:s1-s2} and Figure~\ref{fig:s1-s2} show the results of Stage 1 ImageNet baselines against Stage 2 MyResNet-14 tested on GTSRB and BelgiumTSC. All models are trained using Adam with a fixed learning rate, and no hyperparameter tuning is applied.
 
 \begin{table}[H]
     \centering
-    \caption{Stage~1 (ImageNet stem) vs.\ Stage~2 (custom $3 \times 3$ small-image stem) results on GTSRB and unseen BelgiumTSC.}
+    \caption{Stem comparison at fixed learning rate}
     \label{tab:s1-s2}
-    \begin{adjustbox}{max width=\textwidth}
-    \begin{tabular}{lllcccccc}
+    \small
+    \begin{tabular}{@{}llrrrr@{}}
         \toprule
-        \textbf{Stage \& Tag} & \textbf{Stem \& Widths / Blocks} & \textbf{Final Map} & \textbf{Params} & \textbf{Best Val Acc} & \textbf{Best Ep.} & \textbf{Min Train Loss} & \textbf{Efficiency} & \textbf{Belgium Acc} \\
+        \textbf{Stage} & \textbf{Model} & \textbf{Params (M)} &
+        \shortstack[r]{\textbf{GTSRB val.}\\\textbf{(\%)}} &
+        \shortstack[r]{\textbf{Min.}\\\textbf{train loss}} &
+        \shortstack[r]{\textbf{BelgiumTSC}\\\textbf{(\%)}} \\
         \midrule
-        Stage 1a (\texttt{D\_s1\_base\_resnet18}) & \texttt{7x7+Pool}; $[64,128,256,512]$, $[2,2,2,2]$ & $2 \times 2$ & $11,198,571$ & $98.35\%$ & 7 & $0.0410$ & $8.8$ & $81.09\%$ \\
-        Stage 1b (\texttt{D\_s1\_imstem\_res14})  & \texttt{7x7+Pool}; $[32,64,128]$, $[2,2,2]$ & $3 \times 3$ & $704,715$ & $97.85\%$ & 5 & $0.0364$ & $138.9$ & $89.71\%$ \\
-        Stage 2 (\texttt{D\_s2\_res14\_raw})      & \textbf{\texttt{3x3 s=1}}; $[32,64,128]$, $[2,2,2]$ & $\mathbf{12 \times 12}$ & $\mathbf{700,875}$ & $\mathbf{98.74\%}$ & 13 & $\mathbf{0.0161}$ & $\mathbf{140.9}$ & $\mathbf{84.45\%}$ \\
-        Stage 2 Compact (\texttt{res14\_narrow})  & \texttt{3x3 s=1}; $[16,32,64]$, $[2,2,2]$ \emph{(+S4 opt)} & $12 \times 12$ & $\mathbf{177,403}$ & $98.53\%$ & 6 & $0.0228$ & $\mathbf{555.4}$ & $88.66\%$ \\
+        1a & ResNet-18         & 11.20 & 98.35 & 0.0410 & 81.09 \\
+        1b & ResNet-14 control &  0.70 & 97.85 & 0.0364 & 89.71 \\
+        2  & MyResNet-14       &  0.70 & 98.74 & 0.0161 & 84.45 \\
         \bottomrule
     \end{tabular}
-    \end{adjustbox}
 \end{table}
+
+The Stage 1b model and the Stage 2 model share the same channel widths and nearly the same number of parameters. The only difference between them is the stem. The Stage 2 one raises GTSRB validation accuracy by 0.89\%, and reduces the minimum training loss by more than half, while its Belgian accuracy drops from 89.71\% to 84.45\%.
+
+Compared with the Stage 1a model (baseline), the Stage 2 model improves GTSRB validation accuracy by 0.39\%. Besides, its Belgian accuracy increases by 3.36\%. The Stage 2 model also increases parameter efficiency by 16x by reducing the number of parameters to 0.7M.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.97\textwidth]{../report/figures/resnet_stage1_vs_stage2.png}
-    \caption{(a) Stage~1 vs.\ Stage~2 epoch accuracy under fixed $\eta=0.001$ (no decay, no clipping). (b) Parameter Efficiency ($\text{Accuracy (\%)} / \text{Parameters in Millions}$).}
+    \includegraphics[width=0.88\linewidth]{../report/figures/member_c_resnet_stems.pdf}
+    \caption{Training and validation with ImageNet and small-image stems}
     \label{fig:s1-s2}
 \end{figure}
 
-\code{D_s1_imstem_res14} and \code{D_s2_res14_raw} share $[32,64,128]$ channels and $\sim 0.70\text{M}$ parameters. Switching solely from the $7\times 7+\text{MaxPool}$ stem to our $3 \times 3$ stride-1 stem raises validation accuracy by \textbf{+0.89\%} ($97.85\% \to 98.74\%$) and more than halves minimum training loss ($0.0364 \to 0.0161$). Against the full $11.20\text{M}$-parameter standard ResNet-18 (\texttt{Stage 1a}), \code{MyResNet-14} improves GTSRB validation accuracy by $+0.39\%$, boosts unseen Belgian accuracy by $+3.36\%$ ($81.09\% \to 84.45\%$), and increases course Parameter Efficiency \textbf{16-fold} from \textbf{8.8 to 140.9} (reaching \textbf{555.4} in the $0.18\text{M}$-parameter narrow variant).
-
-\subsubsection{Stages 2 and 3: Network Depth from 14 to 50 Layers}
-Holding training fixed at \code{lr_scheduler=none} and \code{grad_clip=0}, Stage~3 scales depth from 14 to 50 layers with and without skip connections (\Cref{tab:s3-depth} and \Cref{fig:s3-depth}).
+\subsubsection{Network Depth Scaling and PlainNet Comparison}
+As mentioned in the previous section, Stage 3 keeps the learning rate unchanged, and no hyperparameter tuning is involved. The only change implemented in this stage is to expand the network depth from 14 layers to 50 layers. To evaluate the role of shortcuts at different depths, two models are trained: MyResNet with shortcuts, and MyResNet without shortcuts (PlainNet). The results are then compared and shown in Table~\ref{tab:s3-depth} and Figure~\ref{fig:s3-depth}.
 
 \begin{table}[H]
     \centering
-    \caption{Stage~3 depth and skip-connection ablations under fixed $\eta=0.001$, no LR decay, and no gradient clipping.}
+    \caption{Depth and shortcut ablation at fixed learning rate}
     \label{tab:s3-depth}
-    \begin{adjustbox}{max width=\textwidth}
-    \begin{tabular}{llccccccc}
+    \small
+    \begin{tabular}{@{}r rr rr rr@{}}
         \toprule
-        \textbf{Experiment Tag} & \textbf{Blocks (Depth)} & \textbf{Skip} & \textbf{Params} & \textbf{Best Val Acc} & \textbf{Ep.\ 15 Val Acc} & \textbf{Min Train Loss} & \textbf{Max Grad} & \textbf{Belgium Acc} \\
+        & \multicolumn{2}{c}{GTSRB val. (\%)} & \multicolumn{2}{c}{BelgiumTSC (\%)} &
+        \multicolumn{2}{c}{Min. train loss} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+        \textbf{Depth} & \textbf{MyResNet} & \textbf{PlainNet} &
+        \textbf{MyResNet} & \textbf{PlainNet} & \textbf{MyResNet} & \textbf{PlainNet} \\
         \midrule
-        \texttt{D\_s2\_res14\_raw}   & $[2,2,2]$ (14L) & Yes & $700,875$ & $98.74\%$ & $98.53\%$ & $0.0161$ & $4.88$ & $84.45\%$ \\
-        \texttt{D\_s2\_plain14\_raw} & $[2,2,2]$ (14L) & No  & $690,251$ & $98.97\%$ & $98.53\%$ & $0.0153$ & $3.44$ & $82.46\%$ \\
-        \texttt{D\_s3\_res20\_raw}   & $[3,3,3]$ (20L) & Yes & $1,088,843$ & $98.89\%$ & $98.53\%$ & $0.0184$ & $4.50$ & $88.03\%$ \\
-        \texttt{D\_s3\_res32\_raw}   & $[5,5,5]$ (32L) & \textbf{Yes} & $1,864,779$ & \textbf{99.25\%} & $97.92\%$ & $0.0194$ & $\mathbf{5.79}$ & \textbf{89.39\%} \\
-        \texttt{D\_s3\_plain32\_raw} & $[5,5,5]$ (32L) & No  & $1,854,155$ & $98.51\%$ & $98.24\%$ & $0.0388$ & $3.89$ & $81.83\%$ \\
-        \texttt{D\_s3\_res50\_raw}   & $[8,8,8]$ (50L) & \textbf{Yes} & $3,028,683$ & \textbf{98.81\%} & $95.10\%$ & $0.0221$ & $\mathbf{6.76}$ & $84.77\%$ \\
-        \texttt{D\_s3\_plain50\_raw} & $[8,8,8]$ (50L) & No  & $3,018,059$ & $97.02\%$ & $95.36\%$ & $0.0807$ & $\mathbf{7.16}$ & $78.05\%$ \\
+        14 & 98.74 & 98.97 & 84.45 & 82.46 & 0.0161 & 0.0153 \\
+        20 & 98.89 & ---   & 88.03 & ---   & 0.0184 & ---    \\
+        32 & 99.25 & 98.51 & 89.39 & 81.83 & 0.0194 & 0.0388 \\
+        50 & 98.81 & 97.02 & 84.77 & 78.05 & 0.0221 & 0.0807 \\
         \bottomrule
     \end{tabular}
-    \end{adjustbox}
+    \par\smallskip
+    {\footnotesize Dashes denote untested settings.\par}
 \end{table}
+
+Two main findings can be observed from Stage 3:\par\nopagebreak[4]
+\begin{enumerate}
+    \item \textbf{Effect of Shortcut Connections:} Without shortcuts, PlainNet’s performance decreases as layer depth increases. Figure~\ref{fig:s3-depth} shows that its validation accuracy drops from 98.97\% (14 layers) to 98.51\% (32 layers) and 97.02\% (50 layers). Its Belgian accuracy also keeps decreasing. This is not due to overfitting, because the 50-layer PlainNet has a much higher training loss than MyResNet (0.0807 vs. 0.0221), showing that it is harder to optimize. With shortcuts, MyResNet improves from 98.74\% (14 layers) to 99.25\% (32 layers), and drops slightly to 98.81\% (50 layers). Except for the 14 layers, MyResNet achieves higher accuracy on the GTSRB dataset. Its Belgian accuracy follows a similar pattern and is consistently higher than PlainNet.
+    \item \textbf{Model instability increases as layers get deeper:} For MyResNet, as the layers increase, its accuracy first rises to a peak at 32 layers, then drops at 50 layers. For PlainNet, its accuracy keeps dropping as layers get deeper. This indicates that under a fixed learning rate, the model may get more unstable as layers get deeper. Instead of simply adding more layers, other methods should be applied to increase stability.
+\end{enumerate}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.97\textwidth]{../report/figures/resnet_stage3_depth_and_gradients.png}
-    \caption{(a) Stage~3 validation accuracy across 14--50 layers (\texttt{MyResNet} vs.\ \texttt{PlainNet}). (b) Epoch-by-epoch 50-layer Cross-Entropy loss demonstrating plain-network vanishing-gradient stagnation.}
+    \includegraphics[width=\linewidth]{../report/figures/member_c_resnet_depth.pdf}
+    \caption{Validation accuracy by depth and training loss at 50 layers}
     \label{fig:s3-depth}
 \end{figure}
 
-Two critical findings emerge from Stage~3:
-\begin{enumerate}
-    \item \textbf{Residual Depth Scaling vs.\ Plain Vanishing-Gradient Degradation:} Without shortcuts, \code{PlainNet} degrades sharply from $98.97\% \ (14\text{L}) \to 98.51\% \ (32\text{L}) \to \mathbf{97.02\%} \ (50\text{L})$ ($-1.95\%$), and Belgian accuracy falls to $78.05\%$. \Cref{fig:s3-depth}(b) proves this is optimization failure rather than overfitting: \code{Plain-50} reaches only $8.96\%$ and $17.35\%$ training accuracy in Epochs~1--2 ($\text{loss}=3.0357 \to 2.4555$) and ends with $3.7\times$ higher minimum training loss ($0.0807$) than \code{MyResNet-50} ($0.0221$). With shortcuts, \code{MyResNet} scales from $98.74\% \ (14\text{L}) \to 98.89\% \ (20\text{L}) \to \mathbf{99.25\%} \ (32\text{L})$ (and Belgian accuracy climbs from $84.45\% \to 88.03\% \to \mathbf{89.39\%}$), outperforming \code{Plain-32} by $+0.74\%$ and \code{Plain-50} by $+1.79\%$.
-    \item \textbf{Optimization Bottlenecks Exposed at 32--50 Layers:} Under fixed $\eta=0.001$, training loss stalls around $0.016$--$0.022$ and late-epoch overshooting pulls \code{D_s3_res32_raw} down from $99.25\%$ (Epoch~13) to $97.92\%$ (Epoch~15) and \code{D_s3_res50_raw} from $98.81\%$ down to $95.10\%$ ($\text{val\_loss}=0.1616$), while Epoch-1 L2 gradient spikes rise with depth to $5.79$ (32L) and $6.76$ (50L).
-\end{enumerate}
+\subsubsection{Implementation of Learning-Rate Decay and Gradient Clipping}
+To solve the model instability issue found in the previous section, learning rate decay (ReduceLROnPlateau) and gradient clipping are tested separately and together on the MyResNet-32 model, and are then applied together to other depths. The results are shown in Table~\ref{tab:s4-opt} and Figure~\ref{fig:s4-opt}.
 
-\subsubsection{Stages 3 and 4: Learning-Rate Decay and Clipping}
-Stage~4 directly targets both Stage~3 bottlenecks through a $2 \times 2$ ablation on 32-layer \code{MyResNet-32} and multi-depth verification (\Cref{tab:s4-opt} and \Cref{fig:s4-opt}).
-
-\begin{table}[H]
+\begin{table}[!htb]
     \centering
-    \caption{Stage~4 ablation of \texttt{ReduceLROnPlateau} and \texttt{grad\_clip=5.0} on 32-layer \texttt{MyResNet-32} and across depths.}
+    \caption{Learning-rate decay and gradient-clipping ablation}
     \label{tab:s4-opt}
-    \begin{adjustbox}{max width=\textwidth}
-    \begin{tabular}{lllcccccc}
+    \small
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{@{}lccrrrrr@{}}
         \toprule
-        \textbf{Stage \& Tag} & \textbf{Model} & \textbf{LR Decay} & \textbf{Clip} & \textbf{Best Val Acc} & \textbf{Ep.\ 15 Val} & \textbf{Min Train Loss} & \textbf{Min Val Loss} & \textbf{Belgium Acc (Loss)} \\
+        & & & \multicolumn{2}{c}{GTSRB val. (\%)} & \multicolumn{2}{c}{Min. cross-entropy} & \\
+        \cmidrule(lr){4-5}\cmidrule(lr){6-7}
+        \textbf{Setup} & \textbf{LR decay} & \textbf{Clip} &
+        \textbf{Best} & \textbf{Ep. 15} & \textbf{Train} & \textbf{Val.} &
+        \shortstack[r]{\textbf{BelgiumTSC}\\\textbf{(\%)}} \\
         \midrule
-        Stage 3 (\texttt{D\_s3\_res32\_raw})  & 32L \texttt{MyResNet} & None & $0$ & $99.25\%$ & $97.92\%$ & $0.0194$ & $0.0288$ & $89.39\%$ ($0.4651$) \\
-        Stage 4a (\texttt{D\_s4\_res32\_clip}) & 32L \texttt{MyResNet} & None & $\mathbf{5.0}$ & $98.94\%$ & $98.35\%$ & $0.0188$ & $0.0414$ & $90.13\%$ ($0.3840$) \\
-        Stage 4b (\texttt{D\_s4\_res32\_sched}) & 32L \texttt{MyResNet} & \textbf{Plateau} & $0$ & \textbf{99.26\%} & \textbf{99.16\%} & $0.0060$ & \textbf{0.0253} & $90.13\%$ ($0.3591$) \\
-        Stage 4c (\texttt{res32\_1207-1110})   & 32L \texttt{MyResNet} & \textbf{Plateau} & $\mathbf{5.0}$ & \textbf{99.23\%} & \textbf{99.08\%} & \textbf{0.0041} & $0.0317$ & \textbf{92.44\% (0.2815)} \\
+        \multicolumn{8}{@{}l}{\emph{(a) MyResNet-32}} \\
+        3: Baseline & Off & Off & 99.25 & 97.92 & 0.0194 & 0.0288 & 89.39 \\
+        4a: Clip only & Off & 5.0 & 98.94 & 98.35 & 0.0188 & 0.0414 & 90.13 \\
+        4b: Decay only & On & Off & 99.26 & 99.16 & 0.0060 & 0.0253 & 90.13 \\
+        4c: Both & On & 5.0 & 99.23 & 99.08 & 0.0041 & 0.0317 & 92.44 \\
         \midrule
-        Stage 4 (\texttt{res14\_1207-1052})    & 14L \texttt{MyResNet} & Plateau & $5.0$ & $98.88\%$ \emph{(+0.14\%)} & $98.81\%$ & $0.0057$ & $0.0418$ & \textbf{92.02\%} \emph{(+7.57\%)} \\
-        Stage 4 (\texttt{res20\_1207-1102})    & 20L \texttt{MyResNet} & Plateau & $5.0$ & $99.11\%$ \emph{(+0.22\%)} & $99.11\%$ & $0.0042$ & $0.0370$ & --- \\
-        Stage 4 (\texttt{res20\_lr5e4})        & 20L (\texttt{lr=5e-4}) & Plateau & $5.0$ & $99.16\%$ \emph{(+0.27\%)} & $99.16\%$ & \textbf{0.0024} & $0.0387$ & $91.07\%$ ($0.3814$) \\
-        Stage 4 (\texttt{res50\_1207-1123})    & 50L \texttt{MyResNet} & Plateau & $5.0$ & \textbf{99.21\%} \emph{(+0.40\%)} & \textbf{99.21\%} & $0.0072$ & $0.0332$ & \textbf{90.86\%} \emph{(+6.09\%)} \\
-        Stage 4 (\texttt{plain50\_1207-1131})  & 50L \texttt{PlainNet} & Plateau & $5.0$ & $98.35\%$ \emph{(+1.33\%)} & $97.43\%$ & $0.0340$ & $0.0579$ & $88.55\%$ \emph{(+10.50\%)} \\
+        \multicolumn{8}{@{}l}{\emph{(b) Other configurations}} \\
+        MyResNet-14 & On & 5.0 & 98.88 & 98.81 & 0.0057 & 0.0418 & 92.02 \\
+        MyResNet-20 & On & 5.0 & 99.11 & 99.11 & 0.0042 & 0.0370 & ---   \\
+        MyResNet-20$^{*}$ & On & 5.0 & 99.16 & 99.16 & 0.0024 & 0.0387 & 91.07 \\
+        MyResNet-50 & On & 5.0 & 99.21 & 99.21 & 0.0072 & 0.0332 & 90.86 \\
+        Compact 14 & On & 5.0 & 98.53 & --- & 0.0228 & 0.0618 & 88.66 \\
         \bottomrule
     \end{tabular}
-    \end{adjustbox}
+    \par\smallskip
+    \begin{minipage}{0.94\linewidth}
+        \footnotesize Decay uses validation loss (factor 0.5, patience 2). Clip is the global L2 norm limit.
+        Initial LR is 0.001 ($^{*}$\,0.0005). The compact run stopped at epoch 11. A dash marks an unavailable metric.
+    \end{minipage}
 \end{table}
 
-\begin{figure}[H]
+Based on the results in Table~\ref{tab:s4-opt}, applying gradient clipping alone (Stage 4a) does not contribute much to loss reduction, and its GTSRB validation accuracy drops from 99.25\% to 98.94\%. However, gradient clipping improves Belgian accuracy from 89.39\% to 90.13\%. Applying learning rate decay alone (Stage 4b) reduces the learning rate in later epochs, and its best GTSRB validation accuracy barely changes. However, its accuracy at Epoch 15 increases from 97.92\% to 99.16\% (Figure~\ref{fig:s4-opt}b), and its Belgian accuracy increases from 89.39\% to 90.13\%.
+
+When both methods are applied (Stage 4c), the best GTSRB validation accuracy across all epochs barely changes, and Belgian accuracy increases from 89.39\% to 92.44\%. Applying them to other network depths also results in various degrees of improvement.
+
+\begin{figure}[!htb]
     \centering
-    \includegraphics[width=0.97\textwidth]{../report/figures/resnet_stage4_sched_clip.png}
-    \caption{(a) Log-scale Cross-Entropy training loss on 32-layer \texttt{MyResNet-32} across Stage~3 and Stage~4a/b/c. (b) Best validation accuracy before (Stage~3) and after (Stage~4) optimization refinement across depths.}
+    \includegraphics[width=\linewidth]{../report/figures/member_c_resnet_optimization.pdf}
+    \caption{MyResNet-32 training loss and late-epoch validation accuracy}
     \label{fig:s4-opt}
 \end{figure}
 
-As shown in \Cref{fig:s4-opt}(a), \textbf{gradient clipping alone (\texttt{Stage 4a})} caps early gradient spikes ($6.39 \to 5.0$) and improves Belgian generalization ($89.39\% \to 90.13\%$), whereas \textbf{LR decay (\texttt{Stage 4b})} breaks the $0.019$ fixed-LR loss floor once $\eta$ halves at Epochs~8 and~12, cutting minimum validation loss to \textbf{0.0253} ($99.26\%$ val acc) and eliminating Epoch-15 drop-off ($97.92\% \to 99.16\%$). \textbf{Combining both controls (\texttt{Stage 4c})} achieves a $4.7\times$ reduction in training loss ($0.0194 \to \mathbf{0.0041}$), lifts 50-layer \code{MyResNet-50} from $98.81\% \to \mathbf{99.21\%}$ (cutting Epoch-15 val loss nearly $5\times$ from $0.1616 \to 0.0332$), and boosts external Belgian accuracy to \textbf{92.44\%} ($\text{loss}=0.2815$).
-
-\subsubsection{Four-Stage Summary and Final Tests}
-\Cref{tab:four-stage-summary} summarizes the cumulative progression across all four stages alongside the single unbiased official GTSRB test evaluation ($12,630$ images) on our Stage~4c \code{MyResNet-32} model (matching the team's unified default training strategy).
+\subsubsection{Summary for ResNet}
+Table~\ref{tab:four-stage-summary} contains the results for different models across all four stages and shows the final test result on the official GTSRB test set using our Stage 4c MyResNet-32 model.
 
 \begin{table}[H]
     \centering
-    \caption{Cumulative four-stage progression from standard ResNet-18 to our final optimized \texttt{MyResNet-32}.}
+    \caption{ResNet results across the four stages}
     \label{tab:four-stage-summary}
-    \begin{adjustbox}{max width=\textwidth}
-    \begin{tabular}{lcccccc}
+    \small
+    \begin{tabular}{@{}llrrrr@{}}
         \toprule
-        \textbf{Progressive Milestone} & \textbf{Params} & \textbf{Min Train Loss} & \textbf{GTSRB Val Acc} & \textbf{Official GTSRB Test} & \textbf{Unseen Belgium Acc} & \textbf{Belgium Loss} \\
+        \textbf{Stage} & \textbf{Model} & \textbf{Params (M)} &
+        \shortstack[r]{\textbf{GTSRB val.}\\\textbf{(\%)}} &
+        \shortstack[r]{\textbf{GTSRB test}\\\textbf{(\%)}} &
+        \shortstack[r]{\textbf{BelgiumTSC}\\\textbf{(\%)}} \\
         \midrule
-        Stage 1: Standard ResNet-18 (\texttt{7x7+Pool}, raw) & $11.20\text{M}$ & $0.0410$ & $98.35\%$ & \emph{(not selected)} & $81.09\%$ (772/952) & $0.7979$ \\
-        Stage 2: Custom \texttt{MyResNet-14} (\texttt{3x3 s=1}, raw) & $\mathbf{0.70\text{M}}$ & $0.0161$ & $98.74\%$ & \emph{(not selected)} & $84.45\%$ (804/952) & $0.5629$ \\
-        Stage 3: Deep \texttt{MyResNet-32} ($[5,5,5]$, raw) & $1.86\text{M}$ & $0.0194$ & $99.25\%$ & \emph{(not selected)} & $89.39\%$ (851/952) & $0.4651$ \\
-        Stage 4: Deep \texttt{MyResNet-32} (+ LR Decay \& Clip) & $1.86\text{M}$ & $\mathbf{0.0041}$ & \textbf{99.23\%} \emph{(4b: 99.26\%)} & \textbf{99.11\%} (Top-3: 99.78\%) & \textbf{92.44\%} (880/952) & \textbf{0.2815} \\
+        1a & ResNet-18   & 11.20 & 98.35 & ---            & 81.09 \\
+        2  & MyResNet-14 &  0.70 & 98.74 & ---            & 84.45 \\
+        3  & MyResNet-32 &  1.86 & 99.25 & ---            & 89.39 \\
+        4c & MyResNet-32 &  1.86 & 99.23 & \textbf{99.11} & 92.44 \\
         \bottomrule
     \end{tabular}
-    \end{adjustbox}
+    \par\smallskip
+    \begin{minipage}{0.92\linewidth}
+        \footnotesize 12,630 official GTSRB test images and 952 BelgiumTSC images across 20 mapped classes.
+        Stage~4c reaches 99.78\% top-3 accuracy and 98.72\% macro F1 on GTSRB.
+    \end{minipage}
 \end{table}
 
-On the official GTSRB test set, Stage~4c \code{MyResNet-32} reaches \textbf{99.11\% test accuracy} ($99.78\%$ Top-3 accuracy, $98.72\%$ Macro-F1 across 43 imbalanced classes, $0.797\text{ ms/image}$ on GPU), surpassing the $98.84\%$ human benchmark \citep{stallkamp2012man} with $6\times$ fewer parameters than standard ResNet-18, while $12 \times 12$ Grad-CAM maps (\code{results/gradcam_myresnet.png}) confirm focus on interior sign symbols. On the external \code{BelgiumTSC} archive ($952$ unique images across 20 represented shared categories, all 43 outputs active), accuracy improves monotonically across every stage---\textbf{81.09\% $\to$ 84.45\% $\to$ 89.39\% $\to$ 92.44\%} ($+11.35$ percentage points total gain)---with the remaining $6.67$ percentage-point gap from GTSRB reflecting approximate national pictogram correspondences (such as Belgian \code{C23} truck bans mapped to German class~16 $3.5\text{t}$ limits), weathered rural signage, and unadapted GTSRB normalization statistics.
+The selected model reaches 99.11\% accuracy on the test dataset, which is higher than the human benchmark’s accuracy of 98.84\% \citep{stallkamp2012man}, and uses 6x fewer parameters than the baseline standard ResNet-18. On the three test samples shown in Figure~\ref{fig:resnet-gradcam}, the Grad-CAM maps show that the model properly focuses its attention on the correct place where symbols lie inside the traffic signs. When tested on the unseen BelgiumTSC dataset, the selected model’s accuracy reaches 92.44\%, higher than the baseline’s 81.09\%. The remaining errors on BelgiumTSC may be due to the minor design differences between Belgian and German signs, weathered outdoor signs, and unadjusted GTSRB normalization settings. Overall, the selected model shows great accuracy on the GTSRB test dataset and generalization ability on the BelgiumTSC dataset.
+
+\begin{figure}[!htbp]
+    \centering
+    % \includegraphics[width=0.82\linewidth]{../report/figures/member_c_resnet_gradcam.pdf}
+    \pending{Member C, three Stage~4c Grad-CAM examples (\texttt{member\_c\_resnet\_gradcam.pdf}).}
+    \caption{Stage~4c MyResNet-32 Grad-CAM on GTSRB test images. Ground truth above and predictions below.}
+    \label{fig:resnet-gradcam}
+\end{figure}

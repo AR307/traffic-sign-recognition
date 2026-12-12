@@ -1,0 +1,241 @@
+% ResNet experiments
+% Implementation
+\subsection{ResNet Architecture and Implementation}
+\label{sec:impl-resnet}
+
+\subsubsection{Introducing Four stage ResNet Design}
+Residual networks work as the selected classifier in this section. They introduce shortcut connections that bypass intermediate convolutional layers and add the block input directly to its output, thus mitigating gradient degradation. This helps the model to learn the features of these targeted traffic signs more efficiently, and capture more details, which deep plain CNNs fail to do. An inspection of the dataset shows a major challenge: all these images have low spatial resolution. Therefore, if a standard ImageNet-configured ResNet-18 is trained directly on these images, it causes severe spatial downsampling, and the model may fail to recognize the patterns it is intended to learn. To fix this issue and further optimize the model, a configurable MyResNet is implemented and evaluated across four stages on the dataset (see Table~\ref{tab:resnet-roadmap}).
+
+\textbf{Stage 1 (Standard ResNet-18 Baseline):} This is the initial stage of the experiment. In this stage, a standard ImageNet-stem ResNet-18 is trained on the given dataset. This model has a 7 x 7 stride-2 convolution layer and a 3 x 3 stride-2 max pooling layer. The channel widths are [64, 128, 256, 512], and the block counts are [2, 2, 2, 2]. It has 11.20M parameters in total. In this part, no hyperparameters are tuned. All models use a fixed learning rate ($\eta = 0.001$) and the results are treated as the baseline. A 14-layer ImageNet-stem control model is also trained as the comparison analysis.
+
+\textbf{Stage 2 (Custom MyResNet-14 for small images):} During this stage, the original stem is replaced with a 3 x 3 stride-1 convolution layer with padding = 1. This method is applied to prevent the input images from shrinking so early that the model is unable to learn the features from the dataset. The channel widths and block counts for this model are [32, 64, 128] and [2, 2, 2], respectively. The total number of parameters for this model is 0.70M, much lower than in Stage 1. The learning rate stays unchanged. In addition, a smaller version with channel widths [16, 32, 64] is also tested.
+
+\textbf{Stage 3 (Scaling Network Depth):} During this stage, the network depth is increased from 14 layers to 20, 32, and 50 layers. In order to do so, the block counts of MyResNet are changed from [2, 2, 2] to [3, 3, 3], [5, 5, 5], and [8, 8, 8]. The model is also compared with the PlainNet, which has the same structure but without shortcut connections. All hyperparameters stay unchanged.
+
+\textbf{Stage 4 ( Applying Learning Rate Decay and Gradient Clipping):} During this stage, the learning rate is changed gradually to adjust the model’s learning speed. Gradient clipping is also applied to the model to stabilize the result and reduce fluctuations while training. These two methods are tested separately first, and then are applied to MyResNet models of different depths.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{ResNet configurations by experimental stage}
+    \label{tab:resnet-roadmap}
+    \small
+    \begin{tabular}{@{}llccc@{}}
+        \toprule
+        \textbf{Variant} & \textbf{Stem} & \textbf{Channels} & \textbf{Blocks} & \textbf{Final map} \\
+        \midrule
+        1a: ResNet-18      & $7\times7$ + pool & $[64,128,256,512]$ & $[2,2,2,2]$ & $2\times2$  \\
+        1b: ResNet-14      & $7\times7$ + pool & $[32,64,128]$     & $[2,2,2]$   & $3\times3$  \\
+        2: MyResNet-14     & $3\times3$        & $[32,64,128]$     & $[2,2,2]$   & $12\times12$ \\
+        2: Compact 14      & $3\times3$        & $[16,32,64]$      & $[2,2,2]$   & $12\times12$ \\
+        3: 20 layers       & $3\times3$        & $[32,64,128]$     & $[3,3,3]$   & $12\times12$ \\
+        3: 32 layers       & $3\times3$        & $[32,64,128]$     & $[5,5,5]$   & $12\times12$ \\
+        3: 50 layers       & $3\times3$        & $[32,64,128]$     & $[8,8,8]$   & $12\times12$ \\
+        \bottomrule
+    \end{tabular}
+    \par\smallskip
+    \begin{minipage}{0.92\linewidth}
+        \footnotesize The $7\times7$ stem uses stride 2 and stride-2 pooling. The $3\times3$ stem uses stride 1. Table~\ref{tab:s4-opt} lists the Stage~4 and compact training settings.
+    \end{minipage}
+\end{table}
+
+\subsubsection{Model Structure and PyTorch Implementation}
+The standard convolution formula is $W_{\mathrm{out}} = \left\lfloor (W_{\mathrm{in}} - K + 2P)/S \right\rfloor + 1$. Under the default configurations in Stage 1a, the early downsampling phase rapidly shrinks an original 48 x 48 input image to 12 x 12, and finally to 2 x 2 (3 x 3 in Stage 1b), which causes its features to be dropped too early. The model cannot learn the tiny details well from the dataset.
+
+The MyResNet model uses a 3 x 3 stem and sets the stride to 1. It can keep the input image at 48 x 48 at first. Even after feature extraction, it still keeps a 12 x 12 size. In order to prevent gradient degradation in deeper networks, a shortcut connection is introduced into each BasicBlock. In addition, each block’s output follows the formula $H(x) = F(x) + x$. It can change the backpropagation gradient into the form below:
+\begin{equation}
+    \frac{\partial \mathcal{L}}{\partial x}
+    = \frac{\partial \mathcal{L}}{\partial H}
+      \left(I + \frac{\partial F(x)}{\partial x}\right)
+    \label{eq:resnet-grad}
+\end{equation}
+Because of the identity term I, now gradients can pass directly back to early layers. This increases the model’s resistance to gradient vanishing problems as its layers increase. Both BasicBlock and MyResNet are implemented in PyTorch (Paszke et al., 2019). Some of the relevant code is shown below:
+
+\begingroup
+\lstset{
+    language=Python, basicstyle=\ttfamily\footnotesize, breaklines=true,
+    showstringspaces=false, captionpos=t, frame=tb,
+    rulecolor=\color{black!22}, keywordstyle=\color{blue!55!black}
+}
+\noindent\begin{minipage}{\linewidth}
+    \lstinputlisting[caption={BasicBlock forward pass}, firstline=63, lastline=68, gobble=4]
+        {../src/models/my_resnet.py}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+    \lstinputlisting[caption={MyResNet small-image stem and classifier}, firstline=94, lastline=110, gobble=8]
+        {../src/models/my_resnet.py}
+\end{minipage}
+\endgroup
+
+% After the codeblock:
+During the implementation, all convolution layers are trained with no bias. This is because the BatchNorm2d layer already centers each channel and includes a learnable shift parameter $\beta$. Besides, in order to do better Grad-CAM visualization and analysis for the results, the \texttt{out\_relu} layer sets \texttt{inplace=False} (Selvaraju et al., 2017). The models in four stages are trained with the Cross-Entropy loss below:
+\[
+    \mathcal{L}_{\mathrm{CE}} =
+    -\frac{1}{N}\sum_{i=1}^{N}
+      \log \frac{e^{z_{i,y_i}}}{\sum_{c=1}^{43}e^{z_{i,c}}}
+\]
+\nocite{paszke2019pytorch,selvaraju2017grad,stallkamp2012man}
+All models share the same training setup and ROI cropping and track-based data slicing. WeightedRandomSampler is used to handle class imbalance. For optimization, Adam with weight decay of 0.0001, a batch size of 64, 15 training epochs, early stopping and L2 gradient norm logging are used. The baseline ResNet-18 model in stage 1 has 11.20M parameters. The improved MyResNet model in stage 2 has 0.70M parameters, much fewer than the baseline.
+
+% Results and analysis
+\subsection{Results and Analysis on ResNet}
+\label{sec:results-resnet}
+To correctly evaluate the models' performance and generalization ability, the models are tested on both the GTSRB validation set and the BelgiumTSC dataset. The models are never trained on the BelgiumTSC dataset, so it is suitable for testing their generalization ability.
+
+\subsubsection{Standard ResNet-18 Baseline Against MyResNet-14}
+Table~\ref{tab:s1-s2} and Figure~\ref{fig:s1-s2} show the results of Stage 1 ImageNet baselines against Stage 2 MyResNet-14 tested on GTSRB and BelgiumTSC. All models are trained using Adam with a fixed learning rate, and no hyperparameter tuning is applied.
+
+\begin{table}[H]
+    \centering
+    \caption{Stem comparison at fixed learning rate}
+    \label{tab:s1-s2}
+    \small
+    \begin{tabular}{@{}llrrrr@{}}
+        \toprule
+        \textbf{Stage} & \textbf{Model} & \textbf{Params (M)} &
+        \shortstack[r]{\textbf{GTSRB val.}\\\textbf{(\%)}} &
+        \shortstack[r]{\textbf{Min.}\\\textbf{train loss}} &
+        \shortstack[r]{\textbf{BelgiumTSC}\\\textbf{(\%)}} \\
+        \midrule
+        1a & ResNet-18         & 11.20 & 98.35 & 0.0410 & 81.09 \\
+        1b & ResNet-14 control &  0.70 & 97.85 & 0.0364 & 89.71 \\
+        2  & MyResNet-14       &  0.70 & 98.74 & 0.0161 & 84.45 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The Stage 1b model and the Stage 2 model share the same channel widths and nearly the same number of parameters. The only difference between them is the stem. The Stage 2 one raises GTSRB validation accuracy by 0.89\%, and reduces the minimum training loss by more than half, while its Belgian accuracy drops from 89.71\% to 84.45\%.
+
+Compared with the Stage 1a model (baseline), the Stage 2 model improves GTSRB validation accuracy by 0.39\%. Besides, its Belgian accuracy increases by 3.36\%. The Stage 2 model also increases parameter efficiency by 16x by reducing the number of parameters to 0.7M.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\linewidth]{../report/figures/member_c_resnet_stems.pdf}
+    \caption{Training and validation with ImageNet and small-image stems}
+    \label{fig:s1-s2}
+\end{figure}
+
+\subsubsection{Network Depth Scaling and PlainNet Comparison}
+As mentioned in the previous section, Stage 3 keeps the learning rate unchanged, and no hyperparameter tuning is involved. The only change implemented in this stage is to expand the network depth from 14 layers to 50 layers. To evaluate the role of shortcuts at different depths, two models are trained: MyResNet with shortcuts, and MyResNet without shortcuts (PlainNet). The results are then compared and shown in Table~\ref{tab:s3-depth} and Figure~\ref{fig:s3-depth}.
+
+\begin{table}[H]
+    \centering
+    \caption{Depth and shortcut ablation at fixed learning rate}
+    \label{tab:s3-depth}
+    \small
+    \begin{tabular}{@{}r rr rr rr@{}}
+        \toprule
+        & \multicolumn{2}{c}{GTSRB val. (\%)} & \multicolumn{2}{c}{BelgiumTSC (\%)} &
+        \multicolumn{2}{c}{Min. train loss} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+        \textbf{Depth} & \textbf{MyResNet} & \textbf{PlainNet} &
+        \textbf{MyResNet} & \textbf{PlainNet} & \textbf{MyResNet} & \textbf{PlainNet} \\
+        \midrule
+        14 & 98.74 & 98.97 & 84.45 & 82.46 & 0.0161 & 0.0153 \\
+        20 & 98.89 & ---   & 88.03 & ---   & 0.0184 & ---    \\
+        32 & 99.25 & 98.51 & 89.39 & 81.83 & 0.0194 & 0.0388 \\
+        50 & 98.81 & 97.02 & 84.77 & 78.05 & 0.0221 & 0.0807 \\
+        \bottomrule
+    \end{tabular}
+    \par\smallskip
+    {\footnotesize Dashes denote untested settings.\par}
+\end{table}
+
+Two main findings can be observed from Stage 3:\par\nopagebreak[4]
+\begin{enumerate}
+    \item \textbf{Effect of Shortcut Connections:} Without shortcuts, PlainNet’s performance decreases as layer depth increases. Figure~\ref{fig:s3-depth} shows that its validation accuracy drops from 98.97\% (14 layers) to 98.51\% (32 layers) and 97.02\% (50 layers). Its Belgian accuracy also keeps decreasing. This is not due to overfitting, because the 50-layer PlainNet has a much higher training loss than MyResNet (0.0807 vs. 0.0221), showing that it is harder to optimize. With shortcuts, MyResNet improves from 98.74\% (14 layers) to 99.25\% (32 layers), and drops slightly to 98.81\% (50 layers). Except for the 14 layers, MyResNet achieves higher accuracy on the GTSRB dataset. Its Belgian accuracy follows a similar pattern and is consistently higher than PlainNet.
+    \item \textbf{Model instability increases as layers get deeper:} For MyResNet, as the layers increase, its accuracy first rises to a peak at 32 layers, then drops at 50 layers. For PlainNet, its accuracy keeps dropping as layers get deeper. This indicates that under a fixed learning rate, the model may get more unstable as layers get deeper. Instead of simply adding more layers, other methods should be applied to increase stability.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{../report/figures/member_c_resnet_depth.pdf}
+    \caption{Validation accuracy by depth and training loss at 50 layers}
+    \label{fig:s3-depth}
+\end{figure}
+
+\subsubsection{Implementation of Learning-Rate Decay and Gradient Clipping}
+To solve the model instability issue found in the previous section, learning rate decay (ReduceLROnPlateau) and gradient clipping are tested separately and together on the MyResNet-32 model, and are then applied together to other depths. The results are shown in Table~\ref{tab:s4-opt} and Figure~\ref{fig:s4-opt}.
+
+\begin{table}[!htb]
+    \centering
+    \caption{Learning-rate decay and gradient-clipping ablation}
+    \label{tab:s4-opt}
+    \small
+    \setlength{\tabcolsep}{4.5pt}
+    \begin{tabular}{@{}lccrrrrr@{}}
+        \toprule
+        & & & \multicolumn{2}{c}{GTSRB val. (\%)} & \multicolumn{2}{c}{Min. cross-entropy} & \\
+        \cmidrule(lr){4-5}\cmidrule(lr){6-7}
+        \textbf{Setup} & \textbf{LR decay} & \textbf{Clip} &
+        \textbf{Best} & \textbf{Ep. 15} & \textbf{Train} & \textbf{Val.} &
+        \shortstack[r]{\textbf{BelgiumTSC}\\\textbf{(\%)}} \\
+        \midrule
+        \multicolumn{8}{@{}l}{\emph{(a) MyResNet-32}} \\
+        3: Baseline & Off & Off & 99.25 & 97.92 & 0.0194 & 0.0288 & 89.39 \\
+        4a: Clip only & Off & 5.0 & 98.94 & 98.35 & 0.0188 & 0.0414 & 90.13 \\
+        4b: Decay only & On & Off & 99.26 & 99.16 & 0.0060 & 0.0253 & 90.13 \\
+        4c: Both & On & 5.0 & 99.23 & 99.08 & 0.0041 & 0.0317 & 92.44 \\
+        \midrule
+        \multicolumn{8}{@{}l}{\emph{(b) Other configurations}} \\
+        MyResNet-14 & On & 5.0 & 98.88 & 98.81 & 0.0057 & 0.0418 & 92.02 \\
+        MyResNet-20 & On & 5.0 & 99.11 & 99.11 & 0.0042 & 0.0370 & ---   \\
+        MyResNet-20$^{*}$ & On & 5.0 & 99.16 & 99.16 & 0.0024 & 0.0387 & 91.07 \\
+        MyResNet-50 & On & 5.0 & 99.21 & 99.21 & 0.0072 & 0.0332 & 90.86 \\
+        Compact 14 & On & 5.0 & 98.53 & --- & 0.0228 & 0.0618 & 88.66 \\
+        \bottomrule
+    \end{tabular}
+    \par\smallskip
+    \begin{minipage}{0.94\linewidth}
+        \footnotesize Decay uses validation loss (factor 0.5, patience 2). Clip is the global L2 norm limit.
+        Initial LR is 0.001 ($^{*}$\,0.0005). The compact run stopped at epoch 11. A dash marks an unavailable metric.
+    \end{minipage}
+\end{table}
+
+Based on the results in Table~\ref{tab:s4-opt}, applying gradient clipping alone (Stage 4a) does not contribute much to loss reduction, and its GTSRB validation accuracy drops from 99.25\% to 98.94\%. However, gradient clipping improves Belgian accuracy from 89.39\% to 90.13\%. Applying learning rate decay alone (Stage 4b) reduces the learning rate in later epochs, and its best GTSRB validation accuracy barely changes. However, its accuracy at Epoch 15 increases from 97.92\% to 99.16\% (Figure~\ref{fig:s4-opt}b), and its Belgian accuracy increases from 89.39\% to 90.13\%.
+
+When both methods are applied (Stage 4c), the best GTSRB validation accuracy across all epochs barely changes, and Belgian accuracy increases from 89.39\% to 92.44\%. Applying them to other network depths also results in various degrees of improvement.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\linewidth]{../report/figures/member_c_resnet_optimization.pdf}
+    \caption{MyResNet-32 training loss and late-epoch validation accuracy}
+    \label{fig:s4-opt}
+\end{figure}
+
+\subsubsection{Summary for ResNet}
+Table~\ref{tab:four-stage-summary} contains the results for different models across all four stages and shows the final test result on the official GTSRB test set using our Stage 4c MyResNet-32 model.
+
+\begin{table}[H]
+    \centering
+    \caption{ResNet results across the four stages}
+    \label{tab:four-stage-summary}
+    \small
+    \begin{tabular}{@{}llrrrr@{}}
+        \toprule
+        \textbf{Stage} & \textbf{Model} & \textbf{Params (M)} &
+        \shortstack[r]{\textbf{GTSRB val.}\\\textbf{(\%)}} &
+        \shortstack[r]{\textbf{GTSRB test}\\\textbf{(\%)}} &
+        \shortstack[r]{\textbf{BelgiumTSC}\\\textbf{(\%)}} \\
+        \midrule
+        1a & ResNet-18   & 11.20 & 98.35 & ---            & 81.09 \\
+        2  & MyResNet-14 &  0.70 & 98.74 & ---            & 84.45 \\
+        3  & MyResNet-32 &  1.86 & 99.25 & ---            & 89.39 \\
+        4c & MyResNet-32 &  1.86 & 99.23 & \textbf{99.11} & 92.44 \\
+        \bottomrule
+    \end{tabular}
+    \par\smallskip
+    \begin{minipage}{0.92\linewidth}
+        \footnotesize 12,630 official GTSRB test images and 952 BelgiumTSC images across 20 mapped classes.
+        Stage~4c reaches 99.78\% top-3 accuracy and 98.72\% macro F1 on GTSRB.
+    \end{minipage}
+\end{table}
+
+The selected model reaches 99.11\% accuracy on the test dataset, which is higher than the human benchmark’s accuracy of 98.84\% (Stallkamp et al., 2012), and uses 6x fewer parameters than the baseline standard ResNet-18. On the three test samples shown in Figure~\ref{fig:resnet-gradcam}, the Grad-CAM maps show that the model properly focuses its attention on the correct place where symbols lie inside the traffic signs. When tested on the unseen BelgiumTSC dataset, the selected model’s accuracy reaches 92.44\%, higher than the baseline’s 81.09\%. The remaining errors on BelgiumTSC may be due to the minor design differences between Belgian and German signs, weathered outdoor signs, and unadjusted GTSRB normalization settings. Overall, the selected model shows great accuracy on the GTSRB test dataset and generalization ability on the BelgiumTSC dataset.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.82\linewidth]{../report/figures/member_c_resnet_gradcam.pdf}
+    \caption{Stage~4c MyResNet-32 Grad-CAM on GTSRB test images. Ground truth above and predictions below.}
+    \label{fig:resnet-gradcam}
+\end{figure}
