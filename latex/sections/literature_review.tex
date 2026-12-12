@@ -6,10 +6,10 @@
 
 Early traffic sign classifiers often described an image by its edge
 orientations. On GTSRB, \citet{stallkamp2012man} evaluated both linear
-discriminant analysis (LDA) and random forests on the same histograms of
-oriented gradients (HOG). The two classifiers differed by 0.46 percentage
-points. Both CNN entries outperformed the HOG classifiers, but only the
-ensemble exceeded the average human score (\Cref{tab:lit-review}).
+discriminant analysis (LDA) and random forests on the same histogram of
+oriented gradients descriptor (HOG~2). The two classifiers differed by 0.46
+percentage points. Both CNN entries outperformed the HOG classifiers, but
+only the ensemble exceeded the average human score (\Cref{tab:lit-review}).
 
 \begin{table}[H]
     \centering
@@ -56,26 +56,35 @@ $25C^2$ for one $5\times5$ convolution and allow an extra nonlinear activation.
 
 The classifier head also affects which spatial information survives.
 Global average pooling (GAP) summarizes each feature map with one mean
-\citep{lin2014network}. Flattening keeps a separate value at every position.
-For our CNN's $6\times6$ maps with 128 channels, this choice gives the first
-dense layer either 128 or 4,608 inputs. The smaller head saves parameters,
-while the larger head allows the same feature to carry a different weight
-depending on its position within the sign.
+\citep{lin2014network}, sharply cutting classifier parameters at the cost
+of discarding where inside the grid a feature occurred. Flattening instead
+retains position-specific weights across the entire feature map, which can
+help separate localized symbols such as speed-limit digits, though the
+larger dense layer is more prone to overfitting.
 
-Initialization affects the scale of activations and gradients across layers
-\citep{glorot2010understanding}. Batch normalization rescales activations
-using mini-batch statistics \citep{ioffe2015batch}. Dropout randomly
-suppresses activations during training to reduce co-adaptation
-\citep{srivastava2014dropout}. We test these two techniques separately.
+Deeper stacks also become harder to train because repeated layer
+transformations can shrink or amplify activations and gradients from
+initialization \citep{glorot2010understanding}. Batch normalization
+addresses this instability by rescaling each channel using mini-batch
+statistics, which accelerates early convergence \citep{ioffe2015batch}.
+Because normalization does not eliminate overfitting in dense classifier
+heads, dropout is commonly used alongside it to randomly suppress
+activations during training and limit feature co-adaptation
+\citep{srivastava2014dropout}. Testing these two techniques separately
+isolates their effects on convergence speed and generalization.
 
-Momentum combines the current gradient with past updates
-\citep{sutskever2013importance}. Adam also tracks squared gradients to
-adapt the step size for each parameter \citep{kingma2015adam}.
-\citet{pascanu2013difficulty} studied gradient norm clipping in recurrent
-networks. Clipping rescales a gradient whose norm exceeds a threshold, whereas
-learning-rate decay changes the scale of subsequent updates. Testing these
-two controls separately helps distinguish their effects in our CNN and
-residual network experiments.
+Optimizer choice similarly determines whether a network converges reliably
+within a short training budget. Plain stochastic gradient descent
+progresses slowly along steep, narrow loss valleys; adding momentum
+accumulates past update directions to accelerate progress
+\citep{sutskever2013importance}, while Adam tracks both first and second
+gradient moments to adapt per-parameter step sizes
+\citep{kingma2015adam}. Even with adaptive updates, deep models trained
+from scratch can suffer early gradient spikes or late-epoch oscillation.
+\citet{pascanu2013difficulty} studied L2 gradient norm clipping to cap
+oversized updates, whereas learning-rate decay reduces step sizes as loss
+plateaus. Ablating these two controls separately helps distinguish their
+effects in our CNN and residual network experiments.
 
 \subsection{Residual Learning and Adaptation to Small Images}
 \label{sec:lit-resnet}
@@ -93,34 +102,31 @@ helps on traffic signs.
 
 Input resolution raises a separate issue. The input layers, or stem, of
 ImageNet ResNet-18 apply a $7\times7$ stride-2 convolution followed by
-stride-2 max pooling. For CIFAR-10,
-\citet{he2016deep} instead used a $3\times3$ convolution that preserves
-the initial $32\times32$ resolution. On our $48\times48$ crops, the
-ImageNet stem produces a $12\times12$ map, while the small-image stem
-retains $48\times48$. With the same three subsequent stages in our
-14-layer comparison, these maps reach $3\times3$ and $12\times12$,
-respectively, before global pooling (\Cref{tab:s1-s2}).
+stride-2 max pooling. For CIFAR-10, \citet{he2016deep} instead used a
+$3\times3$ convolution that preserves the initial $32\times32$ resolution.
+On $48\times48$ traffic sign crops, the ImageNet stem cuts spatial
+resolution by a factor of four right at the input (down to $12\times12$
+before the first residual stage), whereas the $3\times3$ small-image stem
+retains the full $48\times48$ grid and leaves substantially finer feature
+maps before global pooling (\Cref{sec:impl-resnet}).
 
 \subsection{Synthesis and Cross-Country Evaluation}
 \label{sec:lit-synthesis}
 
 A high score on GTSRB leaves open how the same classifier will perform
 on signs from another country. The Belgian dataset introduced by
-\citet{timofte2014multiview} provides a useful comparison.
-\citet{mathias2013traffic} identified a key difficulty in comparing the
-benchmarks. BelgiumTSC groups speed limits into one category, while GTSRB
-assigns separate labels to different limits.
+\citet{timofte2014multiview} provides a useful external check under
+different cameras and roadside signage. \citet{mathias2013traffic}
+identified a key difficulty in comparing European benchmarks: BelgiumTSC
+groups speed limits into one category, while GTSRB assigns separate labels
+to different limits, and national pictograms can match only approximately
+across borders.
 
-We therefore compare the two trained models on the same 952 Belgian
-images. Of the 22 categories mapped to German labels, 20 appear in the
-test set. Some correspondences are approximate. For example, the Belgian
-C23 sign depicts a goods vehicle, while German class~16 specifies a
-3.5-tonne threshold. The comparison measures transfer on this subset of
-signs and excludes the task of distinguishing individual speed limits.
-
-Per-class errors show which signs account for a difference in accuracy.
-Grad-CAM uses class-score gradients to weight convolutional feature maps
-\citep{selvaraju2017grad}. Its coarse heatmaps help us inspect whether
-the highlighted regions overlap a border, a symbol, or the background
-in a particular image. We use the test predictions to quantify performance
-and the heatmaps to examine individual cases.
+Consequently, cross-country evaluation between GTSRB and BelgiumTSC focuses
+on transfer across shared non-speed-limit categories, whose exact mapping
+and sample counts are documented in \Cref{sec:dataset}. Combining
+per-class error breakdown with gradient-weighted class activation mapping
+(Grad-CAM) \citep{selvaraju2017grad}, which weights final convolutional
+feature maps by class-score gradients, allows us both to quantify where
+model rankings shift and to inspect whether highlighted regions fall on the
+border, the interior symbol, or the background in individual cases.

@@ -1,21 +1,26 @@
 % Section 1: Abstract (Member E)
 
 Traffic signs vary in appearance across countries, even when they convey
-the same message. We tested whether the more accurate of two compact
-classifiers on German signs would also perform better on Belgian signs.
-We trained a custom convolutional neural network (CNN) and a 32-layer
-residual network (\texttt{MyResNet-32}) from scratch on $48\times48$
-images from the 43-class German Traffic Sign Recognition Benchmark
-(GTSRB). We split the 39,209 training images by recording track,
-reserving 7,830 for validation so that views of the same sign stayed
-together.
+the same message. This study tests whether the more accurate of two compact
+classifiers on German signs also performs better on Belgian signs. A custom
+convolutional neural network (CNN, 1.48M parameters, refined with
+low-learning-rate fine-tuning) and a 32-layer residual network
+(\texttt{MyResNet-32}, 1.86M parameters) were trained from scratch on
+$48\times48$ ROI-cropped images from the 43-class German Traffic Sign
+Recognition Benchmark (GTSRB). Splitting the 39,209 official training
+images by recording track reserved 7,830 images for validation so that
+views of the same physical sign stayed together.
 
 On the 12,630 official GTSRB test images, the fine-tuned CNN achieved
-99.33\% accuracy and \texttt{MyResNet-32} achieved 99.11\%. The ranking
-reversed when we applied both models without further training to 952
-BelgiumTSC images from 20 mapped categories. The CNN classified 839 images
-correctly (88.13\%) and \texttt{MyResNet-32} classified 880 (92.44\%).
-On the 90 images of children crossing signs, the CNN made 62 correct
-predictions and \texttt{MyResNet-32} made 84. This single category
-accounted for more than half of the residual network's net advantage of
-41 correct predictions on the Belgian subset.
+99.33\% accuracy (0.9912 macro-F1) and \texttt{MyResNet-32} achieved
+99.11\% (0.9872 macro-F1). The ranking reversed when both models were
+applied without further training to 952 images from 20 mapped categories of
+the Belgian Traffic Sign Classification (BelgiumTSC) dataset. The CNN
+classified 839 images correctly (88.13\%) and \texttt{MyResNet-32}
+classified 880 (92.44\%). On the 90 images of children crossing signs, the
+CNN made 62 correct predictions and \texttt{MyResNet-32} made 84,
+accounting for more than half of the residual network's net advantage of 41
+correct predictions on the Belgian subset. These results indicate that
+in-domain accuracy alone does not predict cross-country robustness: the
+custom CNN edges ahead on German signs, whereas the deeper residual network
+transfers more reliably across national sign designs.

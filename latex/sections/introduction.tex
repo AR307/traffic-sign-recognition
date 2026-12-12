@@ -5,14 +5,16 @@
 
 Traffic sign recognition in a driver-assistance system involves locating
 each sign in a road scene and identifying its meaning
-\citep{mathias2013traffic}. We focus on the classification step. Even
+\citep{mathias2013traffic}. Misreading a speed limit or hazard sign can
+lead to unsafe speed control or missed warnings. We focus on the
+classification step. Even
 when the location is known, a sign can be difficult to read. The German
 60 and 80\,km/h signs share a red border and the same final digit. Glare
 over the first digit can obscure the only difference between them.
 
 The German Traffic Sign Recognition Benchmark (GTSRB) contains 43 classes
 and multiple views of each sign \citep{stallkamp2012man}. In the official
-training set, the smallest class has 210 images and the largest has 2,250.
+training set, class counts range from 210 to 2,250 images.
 A classifier can therefore achieve high overall accuracy while making
 frequent mistakes on a rare class. We report macro-F1 alongside accuracy
 to give each class equal weight in the F1 average.
@@ -20,24 +22,30 @@ to give each class equal weight in the F1 average.
 \subsection{Motivation}
 \label{sec:intro-motivation}
 
-The winning GTSRB entry combined 25 networks \citep{ciresan2012multi}.
-How much detail can a single compact model retain? In our convolutional
-neural network (CNN), we vary how the classifier combines spatial features.
-In our residual network, we change when downsampling begins.
+The winning GTSRB entry combined 25 networks \citep{ciresan2012multi},
+which carries heavy memory and inference cost. Replacing an ensemble with a
+single compact model raises a practical question: how much spatial detail
+can it retain on $48\times48$ crops? In our convolutional neural network
+(CNN), we compare flattening the final feature map against global average
+pooling in the classifier head. In our residual network, we compare an
+early-downsampling ImageNet stem against a resolution-preserving
+$3\times3$ stem.
 
 GTSRB groups consecutive frames of the same physical sign into tracks.
 A random split by image can place nearly identical views in both training
-and validation sets \citep{sermanet2011traffic}. We reserve whole tracks
-for validation to measure how well each model handles new sign instances.
-We then use the Belgian Traffic Sign Classification dataset (BelgiumTSC)
-\citep{mathias2013traffic} to test whether the ranking of the two models
-changes when sign designs and recording conditions differ.
+and validation sets \citep{stallkamp2012man,sermanet2011traffic}. We
+reserve whole tracks for validation to measure how well each model handles
+new sign instances. We then use the Belgian Traffic Sign Classification
+dataset (BelgiumTSC) \citep{timofte2014multiview,mathias2013traffic} to
+test whether the ranking of the two models changes when sign designs and
+recording conditions differ.
 
 \subsection{Objectives and Scope}
 \label{sec:intro-objectives}
 
-We train both models in PyTorch \citep{paszke2019pytorch} on the same
-31,379 German sign crops. We sample training images in inverse proportion
+We train both models from scratch in PyTorch \citep{paszke2019pytorch} on
+the same 31,379 German training crops (after holding out 7,830 images by
+track for validation). We sample training images in inverse proportion
 to class frequency and retain the original class frequencies for validation
 and testing. Our experiments address three objectives.
 \begin{enumerate}
@@ -53,6 +61,10 @@ and testing. Our experiments address three objectives.
     \citep{selvaraju2017grad} to inspect individual predictions.
 \end{enumerate}
 
-We use validation accuracy to select checkpoints. For the Belgian evaluation,
-we freeze the weights and keep all 43 German output classes active. A
-prediction outside the mapped categories counts as an error.
+We use validation accuracy to select checkpoints. Our scope is limited to
+classifying ROI-cropped signs without upstream street-scene detection,
+pretrained weights, or Belgian training data. For the Belgian evaluation,
+we freeze the weights and keep all 43 German output classes active; any
+prediction outside the mapped categories counts as an error. Both final
+checkpoints are also integrated into a local prediction interface and a
+side-by-side browser demonstration.
