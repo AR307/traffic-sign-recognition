@@ -1,0 +1,9 @@
+  cnn_activation: recorded='<absent>' new='relu' absent-in-recorded; cnn-only key, unused by myresnet
+  cnn_bn: recorded='<absent>' new=True absent-in-recorded; cnn-only key, unused by myresnet
+  cnn_head: recorded='<absent>' new='gap' absent-in-recorded; cnn-only key, unused by myresnet
+  cnn_variant: recorded='<absent>' new='improved' absent-in-recorded; cnn-only key, unused by myresnet
+  experiment: recorded='myresnet_img48_adam_lr0.001_bs64_w32-64-128_b5-5-5_res32_1207-1110' new='myresnet_img48_adam_lr0.001_bs64_seed2_w32-64-128_b5-5-5_res32_1211-1749' ignored(allowed)
+  imagenet_stem: recorded='<absent>' new=False absent-in-recorded; code default identical
+  lr_scheduler: recorded='<absent>' new='plateau' absent-in-recorded; code default identical
+  seed: recorded=42 new=2 ignored(allowed)
+DIFF_OK

@@ -1,0 +1,2 @@
+[BelgiumTSC audit] archive_images=2520, archive_images_match_expected=True, csv_rows=2534, duplicate_csv_rows=14, missing_unique_images=0, mapped_categories=22, observed_mapped_categories=20, mapped_images=952, mapped_subset_matches_expected=True
+[BelgiumTSC] myresnet_img48_adam_lr0.001_bs64_seed1_w32-64-128_b5-5-5_res32_1211-1744: loss=0.4086, acc=0.9055 (862/952)

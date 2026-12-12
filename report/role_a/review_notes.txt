@@ -84,8 +84,11 @@ Evaluation uses model.eval(), no_grad(), CrossEntropyLoss and sample-weighted me
 loss. Count mapped table categories separately from represented test categories.
 No model should be selected or tuned on external test accuracy.
 
-Workflow figure: data_workflow.png. It covers the data-preparation contribution;
-the team must integrate its model architecture/training details into the full diagram.
+Workflow figure: data_workflow.png. It includes the grouped data split, preprocessing,
+training forward/backward pass, validation-based checkpoint selection, optional CNN
+fine-tuning, both test sources, metrics and GUI/Grad-CAM use. Counts and image size
+come from the analysis inputs. It documents the workflow without claiming that the
+test sets were accessed only once; earlier evaluations exist in the Git history.
 
 VERIFICATION AND STUDENT HANDOFF
 Focused tests plus the existing synthetic training/evaluation/Grad-CAM/prediction

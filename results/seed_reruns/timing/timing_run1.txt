@@ -1,0 +1,9 @@
+Model       Test acc     Top-3  Macro-F1      Params
+cnn           99.33%    99.88%    0.9912   1,478,411
+myresnet      99.11%    99.78%    0.9872   1,864,779
+Model        Belgium
+cnn           88.13%
+myresnet      92.44%
+Model       ms/image
+cnn            0.036
+myresnet       0.188

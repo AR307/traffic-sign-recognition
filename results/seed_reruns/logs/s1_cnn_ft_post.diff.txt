@@ -1,0 +1,6 @@
+  experiment: recorded='cnn_img48_adam_lr0.0001_bs64_flatten_ft_B_finetune_1209-0158' new='cnn_img48_adam_lr0.0001_bs64_flatten_ft_seed1_B_finetune_1211-1737' ignored(allowed)
+  imagenet_stem: recorded='<absent>' new=False absent-in-recorded; code default identical
+  init_experiment: recorded='cnn_img48_adam_lr0.001_bs64_flatten_B_deep_bn_do_1209-0022' new='cnn_img48_adam_lr0.001_bs64_flatten_seed1_B_deep_bn_do_1211-1733' ignored(allowed)
+  init_from: recorded='weights\\cnn_img48_adam_lr0.001_bs64_flatten_B_deep_bn_do_1209-0022.pt' new='weights/cnn_img48_adam_lr0.001_bs64_flatten_seed1_B_deep_bn_do_1211-1733.pt' ignored(allowed)
+  seed: recorded=42 new=1 ignored(allowed)
+DIFF_OK
