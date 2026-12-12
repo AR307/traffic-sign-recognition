@@ -52,12 +52,17 @@ def build_optimizer(cfg, params):
     Adam    https://pytorch.org/docs/stable/generated/torch.optim.Adam.html
     """
     params = [p for p in params if p.requires_grad]
-    if cfg["optimizer"] == "sgd":
+    optimizer_name = cfg["optimizer"]
+    if optimizer_name == "sgd":
         return torch.optim.SGD(params, lr=cfg["lr"], momentum=cfg.get("momentum", 0.9),
                                weight_decay=cfg["weight_decay"])
-    if cfg["optimizer"] == "rmsprop":
+    if optimizer_name == "rmsprop":
         return torch.optim.RMSprop(params, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
-    return torch.optim.Adam(params, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    if optimizer_name == "adam":
+        return torch.optim.Adam(params, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    raise ValueError(
+        f"optimizer must be one of ('adam', 'sgd', 'rmsprop'), got {optimizer_name!r}"
+    )
 
 
 def build_scheduler(cfg, optimizer):

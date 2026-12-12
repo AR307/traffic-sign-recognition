@@ -49,28 +49,38 @@ def sample_grid(samples, path, title, belgium=False):
     plt.close(fig)
 
 
-def workflow(path):
-    fig, ax = plt.subplots(figsize=(14, 8))
+def workflow(path, cfg, split_counts):
+    """Draw data preparation, training, checkpoint selection and both test paths."""
+    size = cfg["img_size"]
+    fig, ax = plt.subplots(figsize=(15, 11))
     ax.set(xlim=(0, 1), ylim=(0, 1))
     ax.axis("off")
     boxes = {
-        "source": (.5, .92, "Official GTSRB training images + CSV"),
-        "split": (.5, .76, "Group by (class, track); seed 42; hold out tracks"),
-        "train": (.23, .55, "Train 31,379\nROI -> Resize 48x48\nAugment -> Tensor -> Normalize"),
-        "val": (.77, .55, "Validation 7,830\nROI -> Resize 48x48\nTensor -> Normalize"),
-        "model": (.23, .31, "Balanced train DataLoader -> train CNN / MyResNet\nValidation selects checkpoint / hyperparameters"),
-        "test": (.77, .31, "Independent official GTSRB test: 12,630\nBelgium Testing: map / deduplicate -> 952\nSame deterministic checkpoint preprocessing"),
-        "eval": (.5, .08, "Final evaluation after model selection\n43 output classes; no Belgium training or tuning"),
+        "source": (.27, .94, "GTSRB official training images + annotations"),
+        "split": (.27, .79, f"Split whole (class, track) groups\nseed {cfg['seed']}, validation ratio {cfg['val_ratio']}"),
+        "train": (.13, .61, f"Train: {split_counts['gtsrb_train']:,} images\nROI / Resize {size}x{size}\nTraining augmentation / Tensor / Normalize\nBalanced sampling when enabled"),
+        "val": (.43, .61, f"Validation: {split_counts['gtsrb_validation']:,} images\nROI / Resize {size}x{size}\nTensor / Normalize; no augmentation"),
+        "fit": (.27, .40, "Train selected CNN or MyResNet\nForward -> cross-entropy -> backprop -> optimizer\nValidation loss: scheduler / validation accuracy: best epoch\nEarly stopping; CNN may continue in a fine-tuning run"),
+        "checkpoint": (.27, .23, "Save selected checkpoint + configuration\nUse named run weights for final comparisons"),
+        "gui": (.23, .06, "GUI / image prediction\nTightly cropped sign -> checkpoint transforms\nTop-3 labels; optional Grad-CAM"),
+        "external": (.78, .94, "Independent test sources\nGTSRB official test / BelgiumTSC Testing"),
+        "mapping": (.78, .77, f"GTSRB test: {split_counts['gtsrb_test']:,} images\nBelgium: mapping + filename deduplication\n{split_counts['belgium_mapped_test']:,} images; C23 match is approximate"),
+        "test_tf": (.78, .54, "Test preprocessing from checkpoint\nRGB / optional ROI / Resize / Tensor / Normalize\nNo augmentation or balanced resampling"),
+        "metrics": (.76, .10, "Evaluate frozen named checkpoints (eval / no_grad)\n43 output classes; non-shared predictions count as errors\nGTSRB: accuracy / top-3 / F1 / confusion / errors\nBelgium: loss / accuracy / per-class counts"),
     }
     for x, y, label in boxes.values():
-        ax.text(x, y, label, ha="center", va="center", fontsize=10,
+        ax.text(x, y, label, ha="center", va="center", fontsize=9,
                 bbox=dict(boxstyle="round,pad=0.6", fc="#eef4fb", ec="#36628d"))
-    for start, end in [("source", "split"), ("split", "train"), ("split", "val"),
-                       ("train", "model"), ("val", "model"), ("model", "eval"), ("test", "eval")]:
+    edges = [("source", "split"), ("split", "train"), ("split", "val"),
+             ("train", "fit"), ("val", "fit"), ("fit", "checkpoint"),
+             ("checkpoint", "gui"), ("checkpoint", "metrics"),
+             ("external", "mapping"), ("mapping", "test_tf"), ("test_tf", "metrics")]
+    for start, end in edges:
         x1, y1, _ = boxes[start]
         x2, y2, _ = boxes[end]
         ax.annotate("", xy=(x2, y2 + .065), xytext=(x1, y1 - .065),
                     arrowprops=dict(arrowstyle="->", color="#36628d"))
+    fig.suptitle("Traffic sign recognition: data, training and evaluation", fontsize=14)
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -99,7 +109,7 @@ def generate(cfg, belgium_dir, output):
     counts = {name: Counter(s.label for s in samples) for name, samples in splits}
     write_table(output / "gtsrb_class_counts.csv",
                 ["class_id", "class_name", "official_train", "train", "validation", "test"], [
-        dict(class_id=i, class_name=CLASS_NAMES[i], official_train=sum(s.label == i for s in all_train),
+        dict(class_id=i, class_name=CLASS_NAMES[i], official_train=counts["gtsrb_train"][i] + counts["gtsrb_validation"][i],
              train=counts["gtsrb_train"][i], validation=counts["gtsrb_validation"][i],
              test=counts["gtsrb_test"][i]) for i in range(43)])
     be_counts = Counter(int(Path(s.path).parent.name) for s in belgium)
@@ -128,7 +138,7 @@ def generate(cfg, belgium_dir, output):
     sample_grid(all_train, output / "gtsrb_samples.png", "GTSRB: 43 training classes")
     sample_grid(belgium, output / "belgium_samples.png", "BelgiumTSC: 20 represented mapped classes", True)
     fig, axes = plt.subplots(2, 1, figsize=(14, 8))
-    axes[0].bar(range(43), [sum(s.label == i for s in all_train) for i in range(43)])
+    axes[0].bar(range(43), [counts["gtsrb_train"][i] + counts["gtsrb_validation"][i] for i in range(43)])
     axes[0].set(title="GTSRB official training images by class", xlabel="GTSRB class", ylabel="Images")
     ids = sorted(BELGIUM_TO_GTSRB)
     axes[1].bar(range(len(ids)), [be_counts[i] for i in ids], color="#4c9276")
@@ -138,8 +148,8 @@ def generate(cfg, belgium_dir, output):
     fig.tight_layout()
     fig.savefig(output / "class_distributions.png", dpi=150)
     plt.close(fig)
-    if cfg["seed"] == 42 and cfg["val_ratio"] == .2:
-        workflow(output / "data_workflow.png")
+    workflow(output / "data_workflow.png", cfg,
+             {name: len(samples) for name, samples in splits})
     print(json.dumps(audit, indent=2))
     print(f"Evidence saved to {output}")
     return audit

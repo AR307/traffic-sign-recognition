@@ -114,6 +114,8 @@ def main():
     add_common_args(parser)            # --model, --lr, --img_size, ... (used by --train)
     args = parser.parse_args()
     weights = args.weights or default_weights(args.model)
+    if not args.train and not os.path.isfile(weights):
+        parser.exit(1, f"Weights not found: {weights}. Train first or download them (see README).\n")
 
     if args.train:
         from src.train import train
@@ -123,12 +125,12 @@ def main():
                                   "evaluate", "config")}
         train(load_config(args.config, overrides))
     elif args.evaluate:
-        sys.argv = ["evaluate", "--weights", weights]
+        evaluation_args = ["--weights", weights]
+        if any(arg == "--config" or arg.startswith("--config=") for arg in sys.argv[1:]):
+            evaluation_args += ["--config", args.config]
         from src.evaluate import main as evaluate_main
-        evaluate_main()
+        evaluate_main(evaluation_args)
     elif args.image:
-        if not os.path.exists(weights):
-            sys.exit(f"Weights not found: {weights}. Train first or download them (see README).")
         results, cam = predict(args.image, weights, gradcam=args.gradcam)
         for name, p in results:
             print(f"{name:45s} {p:6.1%}")

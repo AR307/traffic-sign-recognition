@@ -60,14 +60,16 @@ def capture_feature_maps(model: nn.Module, x: torch.Tensor) -> dict:
     layers = dict(zip(("after convolution", "after ReLU", pool_title),
                       first_stage_layers(model)))
     maps, hooks = {}, []
-    for title, layer in layers.items():
-        hooks.append(layer.register_forward_hook(
-            lambda m, i, o, title=title: maps.__setitem__(title, o.detach().cpu())))
-    model.eval()
-    with torch.no_grad():
-        logits = model(x)
-    for h in hooks:
-        h.remove()
+    try:
+        for title, layer in layers.items():
+            hooks.append(layer.register_forward_hook(
+                lambda m, i, o, title=title: maps.__setitem__(title, o.detach().cpu())))
+        model.eval()
+        with torch.no_grad():
+            logits = model(x)
+    finally:
+        for handle in hooks:
+            handle.remove()
     return maps, logits
 
 

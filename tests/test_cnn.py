@@ -120,12 +120,20 @@ def test_experiment_names():
     assert experiment_name(_cfg(cnn_variant="baseline", cnn_bn=False)).endswith("_baseline")
 
 
-def test_rmsprop_and_scheduler_switch():
+def test_supported_optimizers_and_scheduler_switch():
     params = [nn.Parameter(torch.zeros(1))]
+    assert isinstance(build_optimizer(_cfg(optimizer="sgd"), params), torch.optim.SGD)
     assert isinstance(build_optimizer(_cfg(optimizer="rmsprop"), params), torch.optim.RMSprop)
     opt = build_optimizer(_cfg(), params)
+    assert isinstance(opt, torch.optim.Adam)
     assert build_scheduler(_cfg(lr_scheduler="none"), opt) is None
     assert isinstance(build_scheduler(_cfg(), opt), torch.optim.lr_scheduler.ReduceLROnPlateau)
+
+
+def test_build_optimizer_rejects_unknown_name():
+    params = [nn.Parameter(torch.zeros(1))]
+    with pytest.raises(ValueError, match="optimizer must be one of"):
+        build_optimizer(_cfg(optimizer="adma"), params)
 
 
 def test_finetuning_starts_from_the_checkpoint(tmp_path):
@@ -172,6 +180,34 @@ def test_feature_maps_follow_conv_relu_pool(tmp_path, name, sizes):
     assert os.path.exists(plot_filters(first_stage_layers(net)[0], str(tmp_path / "f.png")))
     assert os.path.exists(plot_feature_maps(torch.rand(48, 48, 3), maps, "t",
                                             str(tmp_path / "m.png")))
+
+
+class FailingCNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(3, 4, kernel_size=3),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+        )
+
+    def forward(self, x):
+        self.features(x)
+        raise RuntimeError("test forward failure")
+
+
+@pytest.mark.parametrize("analysis_tool", [layer_table, capture_feature_maps])
+def test_analysis_hooks_are_removed_after_forward_error(analysis_tool):
+    model = FailingCNN()
+    x = torch.randn(1, 3, 8, 8)
+
+    with pytest.raises(RuntimeError, match="test forward failure"):
+        if analysis_tool is layer_table:
+            analysis_tool(model, img_size=8)
+        else:
+            analysis_tool(model, x)
+
+    assert all(not module._forward_hooks for module in model.modules())
 
 
 # ------------------------------------------------------------------ experiment runner

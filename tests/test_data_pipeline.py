@@ -194,3 +194,60 @@ def test_belgium_evaluation_keeps_full_gtsrb_output_space(tmp_path, monkeypatch)
     assert accuracy == 0 and loss > 9
     record = json.loads((tmp_path / "results/belgium/fixture_belgium.json").read_text())
     assert record["belgium_images"] == 1 and record["observed_classes"] == 1
+
+
+@pytest.mark.parametrize("mode", [[], ["--evaluate"], ["--image", "sign.png"]])
+def test_main_missing_weights_has_short_error(tmp_path, monkeypatch, capsys, mode):
+    import main
+    import sys
+
+    missing = str(tmp_path / "missing.pt")
+    monkeypatch.setattr(sys, "argv", ["main.py", "--weights", missing] + mode)
+    with pytest.raises(SystemExit) as exc:
+        main.main()
+    assert exc.value.code == 1
+    assert "Weights not found" in capsys.readouterr().err
+
+
+def test_main_forwards_explicit_evaluation_config(tmp_path, monkeypatch):
+    import main
+    import sys
+    from src import evaluate
+
+    checkpoint = tmp_path / "model.pt"
+    checkpoint.touch()
+    calls = []
+    monkeypatch.setattr(evaluate, "main", lambda argv: calls.append(argv))
+    argv = ["main.py", "--evaluate", "--weights", str(checkpoint), "--config=local.yaml"]
+    monkeypatch.setattr(sys, "argv", argv)
+    main.main()
+    assert calls == [["--weights", str(checkpoint), "--config", "local.yaml"]]
+    assert sys.argv == argv
+
+
+def test_main_default_evaluation_keeps_checkpoint_paths(tmp_path, monkeypatch):
+    import main
+    import sys
+    from src import evaluate
+
+    checkpoint = tmp_path / "model.pt"
+    checkpoint.touch()
+    calls = []
+    monkeypatch.setattr(evaluate, "main", lambda argv: calls.append(argv))
+    monkeypatch.setattr(sys, "argv", ["main.py", "--evaluate", "--weights", str(checkpoint)])
+    main.main()
+    assert calls == [["--weights", str(checkpoint)]]
+
+
+def test_local_evaluation_config_cannot_override_checkpoint_preprocessing(tmp_path):
+    import yaml
+    from src.evaluate import evaluation_config
+
+    checkpoint_cfg = {"data_dir": "old", "results_dir": "old_results", "img_size": 48,
+                      "crop_roi": True, "normalize": "gtsrb", "model": "cnn"}
+    local = tmp_path / "local.yaml"
+    local.write_text(yaml.safe_dump({"data_dir": "new", "results_dir": "new_results",
+                                    "img_size": 999, "model": "myresnet", "crop_roi": False}))
+    actual = evaluation_config(checkpoint_cfg, str(local))
+    assert actual == dict(checkpoint_cfg, data_dir="new", results_dir="new_results")
+    assert checkpoint_cfg["data_dir"] == "old"

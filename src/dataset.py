@@ -1,7 +1,7 @@
 """
 GTSRB data pipeline.
 
-Key design decisions (explain these in the report, section "Data set"):
+Data loading and preprocessing choices:
   * Validation split is done BY TRACK. Each physical sign was filmed as a track of
     ~30 consecutive frames (file name 000XX_000YY.ppm, XX = track id). A random
     split would put near-identical frames in train and val -> inflated val accuracy.
@@ -10,7 +10,8 @@ Key design decisions (explain these in the report, section "Data set"):
     (e.g. "turn left" <-> "turn right").
   * Class imbalance (~210 to ~2250 images per class) is handled with
     WeightedRandomSampler (weight = 1 / class frequency).
-  * Inputs are normalised with the per-channel mean / std of the GTSRB training images.
+  * Normalization uses legacy constants to match existing checkpoints. Their original
+    derivation is unrecorded; train-only ROI statistics differ (see report/role_a/).
   * Training uses the ROI crop, so images given to the GUI / --image should be
     tightly cropped around the sign as well (see README).
 """
@@ -78,12 +79,13 @@ def load_test_samples(data_dir: str) -> List[Sample]:
 
 def split_by_track(samples: List[Sample], val_ratio: float, seed: int):
     """Hold out whole tracks (per class) for validation -> no frame leakage."""
+    # GTSRB track structure: https://github.com/houbensebastian/GermanTrafficSignBenchmarks#gtsrb--german-traffic-sign-recognition-benchmark
     if not 0 < val_ratio < 1:
         raise ValueError(f"val_ratio must be between 0 and 1, got {val_ratio}")
 
     groups = defaultdict(list)                      # (class, track) -> samples
-    for s in samples:
-        groups[(s.label, s.track)].append(s)
+    for sample in samples:
+        groups[(sample.label, sample.track)].append(sample)
 
     tracks_per_class = defaultdict(list)
     for (label, track) in groups:
@@ -92,8 +94,7 @@ def split_by_track(samples: List[Sample], val_ratio: float, seed: int):
     rng = random.Random(seed)
     train, val = [], []
     for label in sorted(tracks_per_class):
-        tracks = tracks_per_class[label]
-        tracks = sorted(tracks)
+        tracks = sorted(tracks_per_class[label])
         if len(tracks) < 2:
             raise ValueError(
                 f"Class {label} has only {len(tracks)} track; at least 2 are required "
@@ -101,9 +102,10 @@ def split_by_track(samples: List[Sample], val_ratio: float, seed: int):
             )
         rng.shuffle(tracks)
         n_val = min(len(tracks) - 1, max(1, round(len(tracks) * val_ratio)))
-        val_tracks = set(tracks[:n_val])            # slicing the shuffled track list
-        for t in tracks:
-            (val if t in val_tracks else train).extend(groups[(label, t)])
+        val_tracks = set(tracks[:n_val])
+        for track in tracks:
+            split = val if track in val_tracks else train
+            split.extend(groups[(label, track)])
     return train, val
 
 
@@ -118,13 +120,14 @@ class GTSRBDataset(Dataset):
         return len(self.samples)
 
     def __getitem__(self, idx):
-        s = self.samples[idx]
-        img = Image.open(s.path).convert("RGB")
+        sample = self.samples[idx]
+        with Image.open(sample.path) as source:
+            img = source.convert("RGB")
         if self.crop_roi:
-            img = img.crop(s.roi)
+            img = img.crop(sample.roi)
         if self.transform:
             img = self.transform(img)
-        return img, s.label
+        return img, sample.label
 
     @property
     def labels(self) -> List[int]:
@@ -132,11 +135,12 @@ class GTSRBDataset(Dataset):
 
 
 def norm_stats(cfg: dict):
-    """(mean, std) used by this config; old checkpoints without the key use GTSRB stats."""
+    """Return the named constants; older checkpoints default to the legacy values."""
     return NORM_STATS[cfg.get("normalize", "gtsrb")]
 
 
 def build_transforms(img_size: int, train: bool, augment: bool = True, normalize: str = "gtsrb"):
+    # Transform reference: https://docs.pytorch.org/vision/stable/transforms.html
     mean, std = NORM_STATS[normalize]
     steps = [transforms.Resize((img_size, img_size))]
     if train and augment:
@@ -151,6 +155,7 @@ def build_transforms(img_size: int, train: bool, augment: bool = True, normalize
 
 def make_balanced_sampler(labels: List[int], generator=None) -> WeightedRandomSampler:
     """Sampling with probability proportional to 1 / class frequency."""
+    # https://docs.pytorch.org/docs/stable/data.html#torch.utils.data.WeightedRandomSampler
     counts = Counter(labels)
     weights = torch.tensor([1.0 / counts[y] for y in labels], dtype=torch.double)
     return WeightedRandomSampler(weights, num_samples=len(labels), replacement=True,
