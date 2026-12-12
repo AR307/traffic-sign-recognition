@@ -1,7 +1,6 @@
-% Source: report/role_c_resnet.tex (Member C)
 \subsection{Results and Analysis on ResNet}
 \label{sec:results-resnet}
-To correctly evaluate the models' performance and generalization ability, the models are tested on both the GTSRB validation set and the BelgiumTSC dataset. The models are never trained on the BelgiumTSC dataset, so it is suitable for testing their generalization ability.
+To correctly evaluate the models' performance and generalization ability, the models are tested on both the GTSRB validation set and the BelgiumTSC dataset. The models are never trained or selected on the BelgiumTSC dataset, so it is suitable for testing their generalization ability.
 
 \subsubsection{Standard ResNet-18 Baseline Against MyResNet-14}
 Table~\ref{tab:s1-s2} and Figure~\ref{fig:s1-s2} show the results of Stage 1 ImageNet baselines against Stage 2 MyResNet-14 tested on GTSRB and BelgiumTSC. All models are trained using Adam with a fixed learning rate, and no hyperparameter tuning is applied.
@@ -25,9 +24,9 @@ Table~\ref{tab:s1-s2} and Figure~\ref{fig:s1-s2} show the results of Stage 1 Ima
     \end{tabular}
 \end{table}
 
-The Stage 1b model and the Stage 2 model share the same channel widths and nearly the same number of parameters. The only difference between them is the stem. The Stage 2 one raises GTSRB validation accuracy by 0.89\%, and reduces the minimum training loss by more than half, while its Belgian accuracy drops from 89.71\% to 84.45\%.
+The Stage 1b model and the Stage 2 model share the same channel widths and nearly the same number of parameters. The only difference between them is the stem. The Stage 2 one raises GTSRB validation accuracy by 0.89 percentage points, and reduces the minimum training loss by more than half, while its Belgian accuracy drops from 89.71\% to 84.45\%.
 
-Compared with the Stage 1a model (baseline), the Stage 2 model improves GTSRB validation accuracy by 0.39\%. Besides, its Belgian accuracy increases by 3.36\%. The Stage 2 model also increases parameter efficiency by 16x by reducing the number of parameters to 0.7M.
+Compared with the Stage 1a model (baseline), the Stage 2 model improves GTSRB validation accuracy by 0.39 percentage points. Besides, its Belgian accuracy increases by 3.36 percentage points. The Stage 2 model also increases parameter efficiency by 16x by reducing the number of parameters to 0.70M.
 
 \begin{figure}[H]
     \centering
@@ -115,7 +114,9 @@ To solve the model instability issue found in the previous section, learning rat
 
 Based on the results in Table~\ref{tab:s4-opt}, applying gradient clipping alone (Stage 4a) does not contribute much to loss reduction, and its GTSRB validation accuracy drops from 99.25\% to 98.94\%. However, gradient clipping improves Belgian accuracy from 89.39\% to 90.13\%. Applying learning rate decay alone (Stage 4b) reduces the learning rate in later epochs, and its best GTSRB validation accuracy barely changes. However, its accuracy at Epoch 15 increases from 97.92\% to 99.16\% (Figure~\ref{fig:s4-opt}b), and its Belgian accuracy increases from 89.39\% to 90.13\%.
 
-When both methods are applied (Stage 4c), the best GTSRB validation accuracy across all epochs barely changes, and Belgian accuracy increases from 89.39\% to 92.44\%. Applying them to other network depths also results in various degrees of improvement.
+\begin{samepage}
+When both methods are applied (Stage 4c), the best GTSRB validation accuracy across all epochs barely changes (99.23\% vs. 99.26\% in Stage 4b), and Belgian accuracy increases from 89.39\% to 92.44\%. The Stage 4a and Stage 4b models serve as single-method ablations, and the Stage 4c model, which has both methods applied to it, works as the selected final MyResNet-32 model. With both methods applied at other depths (14, 20, and 50 layers), the GTSRB validation accuracies are 98.88\%, 99.11\%, and 99.21\%, respectively.\par
+\end{samepage}
 
 \begin{figure}[!htb]
     \centering
@@ -152,11 +153,11 @@ Table~\ref{tab:four-stage-summary} contains the results for different models acr
     \end{minipage}
 \end{table}
 
-The selected model reaches 99.11\% accuracy on the test dataset, which is higher than the human benchmark’s accuracy of 98.84\% \citep{stallkamp2012man}, and uses 6x fewer parameters than the baseline standard ResNet-18. On the three test samples shown in Figure~\ref{fig:resnet-gradcam}, the Grad-CAM maps show that the model properly focuses its attention on the correct place where symbols lie inside the traffic signs. When tested on the unseen BelgiumTSC dataset, the selected model’s accuracy reaches 92.44\%, higher than the baseline’s 81.09\%. The remaining errors on BelgiumTSC may be due to the minor design differences between Belgian and German signs, weathered outdoor signs, and unadjusted GTSRB normalization settings. Overall, the selected model shows great accuracy on the GTSRB test dataset and generalization ability on the BelgiumTSC dataset.
+The selected model (seed 42) reaches 99.11\% accuracy on the test dataset, which is higher than the human benchmark’s accuracy of 98.84\% \citep{stallkamp2012man}, and uses 6x fewer parameters than the baseline standard ResNet-18. On the three test samples shown in Figure~\ref{fig:resnet-gradcam}, the Grad-CAM maps show that the model properly focuses its attention on the correct place where symbols lie inside the traffic signs. When tested on the unseen BelgiumTSC dataset, the selected model’s accuracy reaches 92.44\%, higher than the baseline’s 81.09\%. The remaining errors on BelgiumTSC may be due to the minor design differences between Belgian and German signs, weathered outdoor signs, and unadjusted GTSRB normalization settings.
 
 \begin{figure}[!htbp]
     \centering
     \includegraphics[width=0.82\linewidth]{../report/figures/member_c_resnet_gradcam.pdf}
-    \caption{Stage~4c MyResNet-32 Grad-CAM on GTSRB test images. Ground truth above and predictions below.}
+    \caption{Stage~4c MyResNet-32 Grad-CAM on GTSRB test images}
     \label{fig:resnet-gradcam}
 \end{figure}

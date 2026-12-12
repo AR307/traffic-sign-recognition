@@ -1,4 +1,3 @@
-% Source: report/role_c_resnet.tex (Member C)
 \subsection{ResNet Architecture and Implementation}
 \label{sec:impl-resnet}
 
@@ -11,7 +10,7 @@ Residual networks work as the selected classifier in this section. They introduc
 
 \textbf{Stage 3 (Scaling Network Depth):} During this stage, the network depth is increased from 14 layers to 20, 32, and 50 layers. In order to do so, the block counts of MyResNet are changed from [2, 2, 2] to [3, 3, 3], [5, 5, 5], and [8, 8, 8]. The model is also compared with the PlainNet, which has the same structure but without shortcut connections. All hyperparameters stay unchanged.
 
-\textbf{Stage 4 ( Applying Learning Rate Decay and Gradient Clipping):} During this stage, the learning rate is changed gradually to adjust the model’s learning speed. Gradient clipping is also applied to the model to stabilize the result and reduce fluctuations while training. These two methods are tested separately first, and then are applied to MyResNet models of different depths.
+\textbf{Stage 4 ( Applying Learning Rate Decay and Gradient Clipping):} During this stage, the learning rate is changed gradually to adjust the model’s learning speed. Gradient clipping is also applied to the model to stabilize the result and reduce fluctuations while training. These two methods are tested separately on MyResNet-32 and applied together to MyResNet models of different depths.
 
 \begin{table}[!htbp]
     \centering
@@ -47,27 +46,9 @@ The MyResNet model uses a 3 x 3 stem and sets the stride to 1. It can keep the i
       \left(I + \frac{\partial F(x)}{\partial x}\right)
     \label{eq:resnet-grad}
 \end{equation}
-Because of the identity term I, now gradients can pass directly back to early layers. This increases the model’s resistance to gradient vanishing problems as its layers increase. Both BasicBlock and MyResNet are implemented in PyTorch \citep{paszke2019pytorch}. Some of the relevant code is shown below:
+Because of the identity term I, now gradients can pass directly back to early layers. This increases the model’s resistance to gradient vanishing problems as its layers increase. Both BasicBlock and MyResNet are implemented in PyTorch \citep{paszke2019pytorch}.
 
-\begingroup
-\lstset{
-    language=Python, basicstyle=\ttfamily\footnotesize, breaklines=true,
-    showstringspaces=false, captionpos=t, frame=tb,
-    rulecolor=\color{black!22}, keywordstyle=\color{blue!55!black}
-}
-\noindent\begin{minipage}{\linewidth}
-    \lstinputlisting[caption={BasicBlock forward pass}, firstline=63, lastline=68, gobble=4]
-        {../src/models/my_resnet.py}
-\end{minipage}
-
-\noindent\begin{minipage}{\linewidth}
-    \lstinputlisting[caption={MyResNet small-image stem and classifier}, firstline=94, lastline=110, gobble=8]
-        {../src/models/my_resnet.py}
-\end{minipage}
-\endgroup
-
-% After the codeblock:
-During the implementation, all convolution layers are trained with no bias. This is because the BatchNorm2d layer already centers each channel and includes a learnable shift parameter $\beta$. Besides, in order to do better Grad-CAM visualization and analysis for the results, the \texttt{out\_relu} layer sets \texttt{inplace=False} \citep{selvaraju2017grad}. The models in four stages are trained with the Cross-Entropy loss below:
+During the implementation, all convolution layers are trained with no bias. This is because the BatchNorm2d layer already centers each channel and includes a learnable shift parameter $\beta$. Besides, in order to do better Grad-CAM visualization and analysis for the results, the output ReLU layer in each BasicBlock sets \texttt{inplace=False} \citep{selvaraju2017grad}. The models in four stages are trained with the Cross-Entropy loss below:
 \[
     \mathcal{L}_{\mathrm{CE}} =
     -\frac{1}{N}\sum_{i=1}^{N}
